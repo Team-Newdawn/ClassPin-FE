@@ -16,6 +16,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!isPublicPresentation && configured && !loading && !isAdmin) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [configured, isPublicPresentation, loading, isAdmin, pathname, router]);
 
-  if (!isPublicPresentation && configured && (loading || !isAdmin)) return <LoadingScreen />;
-  return <>{children}</>;
+  // tokens.css가 data-desktop-ui를 보고 1920px 기준 화면 비율을 적용한다. display:contents라 배치에는 끼어들지 않는다.
+  return <div data-desktop-ui style={{ display: "contents" }}>{!isPublicPresentation && configured && (loading || !isAdmin) ? <LoadingScreen /> : children}</div>;
 }

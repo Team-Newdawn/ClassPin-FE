@@ -1,5 +1,5 @@
 /* Insight list and dashboard shell, same as the folder dashboard: folder tree sidebar + content. */
-.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100dvh;background:var(--color-bg-surface)}.collapsed{grid-template-columns:72px minmax(0,1fr)}
+.shell{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:calc(100 * var(--dvh));background:var(--color-bg-surface)}.collapsed{grid-template-columns:64px minmax(0,1fr)}
 @media(max-width:900px){.shell{grid-template-columns:64px minmax(0,1fr)}}
 .root{min-width:0;width:100%;max-width:1440px;margin:0 auto;padding:32px 40px;display:grid;gap:24px;align-content:start;color:var(--color-text-primary)}
 .head h1{margin:0;font-size:28px;line-height:38px;letter-spacing:-.02em}.head p{margin:4px 0 0;color:var(--color-text-secondary);font-size:14px}

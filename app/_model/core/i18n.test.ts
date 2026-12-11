@@ -3,8 +3,8 @@ import test from "node:test";
 import { timeAgo, translate } from "./i18n.ts";
 
 test("대시보드 업로드 버튼은 간결한 문구를 사용한다", () => {
-  assert.equal(translate("ko", "folders.uploadUnfiled"), "업로드");
-  assert.equal(translate("en", "folders.uploadUnfiled"), "Upload");
+  assert.equal(translate("ko", "folders.uploadUnfiled"), "자료 업로드");
+  assert.equal(translate("en", "folders.uploadUnfiled"), "Upload material");
   assert.equal(translate("ko", "upload.tooLarge"), "파일이 1GB를 초과합니다. 더 작은 파일로 다시 시도해 주세요.");
 });
 

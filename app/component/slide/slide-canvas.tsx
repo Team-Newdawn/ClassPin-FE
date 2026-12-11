@@ -21,6 +21,9 @@ const DRAWN_PIN = { left: .21, top: .17, right: .82, bottom: .8 };
  */
 function drawnPinBounds(pin: HTMLElement, left: number, top: number) {
   let x = left, y = top, width = pin.offsetWidth, height = pin.offsetHeight;
+  // 강의 관리 플레이어는 그림 대신 점(.question-pin-dot)을 그린다. 점은 상자 전체가 보이는 모양이다.
+  const dot = pin.querySelector<HTMLElement>(":scope > .question-pin-dot");
+  if (dot?.offsetWidth) return { left: x + dot.offsetLeft, right: x + dot.offsetLeft + dot.offsetWidth, top: y + dot.offsetTop, bottom: y + dot.offsetTop + dot.offsetHeight };
   const icon = pin.querySelector<HTMLElement>(":scope > .question-pin-icon");
   const clusterSize = pin.classList.contains("pin-cluster-button") ? parseFloat(getComputedStyle(pin).backgroundSize) : NaN;
   if (icon) {
@@ -33,7 +36,7 @@ function drawnPinBounds(pin: HTMLElement, left: number, top: number) {
   return { left: x + width * DRAWN_PIN.left, right: x + width * DRAWN_PIN.right, top: y + height * DRAWN_PIN.top, bottom: y + height * DRAWN_PIN.bottom };
 }
 
-export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], visibleQuestionIds, selectedId, liveQuestionId, livePinEffect, onSelectPin, onSelectCluster, expandedIds, highlightedId, dimmed = false, onCanvasClick, showQuestionLabels = false, showPins = true, compact = false, children }: {
+export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], visibleQuestionIds, selectedId, liveQuestionId, livePinEffect, onSelectPin, onSelectCluster, expandedIds, highlightedId, dimmed = false, onCanvasClick, showQuestionLabels = false, showPins = true, compact = false, focusedBubbleMeta, children }: {
   slide: Slide;
   questions?: Question[];
   visibleQuestionIds?: readonly string[];
@@ -50,6 +53,8 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
   showQuestionLabels?: boolean;
   showPins?: boolean;
   compact?: boolean;
+  /** 강의 관리 플레이어: 고른 질문(selectedId) 말풍선 본문 위에 넣을 줄(슬라이드·시간·공감·작성자). */
+  focusedBubbleMeta?: (question: Question) => ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useLanguage();
@@ -192,6 +197,7 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
               <button className={`question-pin ${isSelected ? "selected focused" : ""} ${isLive ? "live" : ""}`} style={{ left: `${position.x! * 100}%`, top: `${position.y! * 100}%` }} data-bubble-anchor={q.id} onClick={() => onSelectPin?.(q.id)} aria-label={t("question.pinAria", { text: q.text })}>
                 <img className="question-pin-icon" src={isSelected ? "/assets/design/pin_selected.svg?v=3f409ad0" : "/assets/design/pin_notselected.svg?v=d7d07244"} alt="" aria-hidden="true" draggable={false} />
                 <span className={`question-pin-marker ${markerEmoji ? "emoji" : ""}`} aria-hidden="true">{markerEmoji}</span>
+                <span className="question-pin-dot" aria-hidden="true" />
               </button>
             )}
             {(showQuestionLabels || (onSelectCluster && dimmed && selectedId === q.id) || (isLive && livePinEffect)) && (
@@ -203,6 +209,7 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
                 aria-label={t("question.pinAria", { text: q.text })}
               >
                 {q.reactionCount >= 5 && <span className="question-fire-effect" aria-hidden="true">🔥🔥🔥</span>}
+                {selectedId === q.id && focusedBubbleMeta?.(q)}
                 <span className="question-bubble-body">{q.text}</span>
                 {q.reactionCount > 0 && <span className="question-empathy-count" aria-label={t("question.empathyCount", { count: q.reactionCount })}>👍 {q.reactionCount}</span>}
               </button>

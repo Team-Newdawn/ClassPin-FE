@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
-import { ChevronDown, ChevronLeft, ChevronRight, MessageCircleQuestion, Sparkles } from "@/app/component/icon/icons";
+import { QuestionMeta } from "../../session/[id]/component/question-card";
+import { TopicPie } from "./component/topic-pie";
 import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useInsightsController, type Section } from "./controller";
@@ -20,7 +21,7 @@ export default function InsightsPage() {
   const [closed, setClosed] = useState<ReadonlySet<Section>>(new Set());
   const frame = (body: ReactNode) => <main className={`${shell.shell} ${c.sidebarOpen ? "" : shell.collapsed}`}>
     <FolderTreeSidebar folders={c.folders} open={c.sidebarOpen} onToggle={c.toggleSidebar} />
-    <div className={shell.root}>{c.error && <p className={`${shell.error}`} role="alert">{t("insight.loadError", { error: c.error })}</p>}{body}</div>
+    <div className={`${shell.root} ${styles.content}`}>{c.error && <p className={`${shell.error}`} role="alert">{t("insight.loadError", { error: c.error })}</p>}{body}</div>
   </main>;
   if (!c.session) return frame(c.ready ? <p className={shell.empty}>{t("insight.notFound")}</p> : <p role="status" className={shell.empty}>{t("insight.loading")}</p>);
   if (c.loading) return frame(<p role="status" className={shell.empty}>{t("insight.loading")}</p>);
@@ -31,53 +32,55 @@ export default function InsightsPage() {
     <p role="status">{t("insight.analyzing")}</p>
     <div className={`${styles.skeleton} ${bars ? styles.skeletonBars : ""}`} aria-hidden="true">{Array.from({ length: lines }, (_, line) => <i key={line} />)}</div>
   </div>;
+  const summaryLabel = (label: string) => <strong><Image src="/assets/design/analysis-detail/summary.svg" width={20} height={20} alt="" />{label}</strong>;
+  const questions = (items: typeof session.questions) => <ul className={styles.slideQuestions}>
+    {items.map((question) => <li key={question.id}><QuestionMeta question={question} /><p>{question.text}</p></li>)}
+  </ul>;
   // DSH-041: the report home opens with this material preselected (RPT-012).
   const reportHref = session.materialId ? `/admin/reports?material=${session.materialId}` : "/admin/reports";
   const card = (id: Section, title: string, sub: string, body: ReactNode) => <section className={styles.card} aria-labelledby={`${id}-title`}>
     <div className={styles.cardHead}>
       {/* DSH-045: every section folds from its title; open by default, not remembered. */}
       <div><h2 id={`${id}-title`}><button type="button" className={styles.toggle} aria-expanded={!closed.has(id)} aria-controls={`${id}-body`}
-        onClick={() => setClosed((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; })}>{title}<ChevronDown aria-hidden="true" /></button></h2><p>{sub}</p></div>
+        onClick={() => setClosed((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; })}>{title}<Image src="/assets/design/analysis-detail/disclosure.svg" width={24} height={24} alt="" /></button></h2><p>{sub}</p></div>
     </div>
     <div id={`${id}-body`} className={styles.cardBody} hidden={closed.has(id)}>
-      {/* DSH-046: the question summary waits for the AI result instead of flashing a fallback sentence. */}
-      {id !== "overview" && id !== "slides" && !(id === "questions" && c.typesPending) && <p className={styles.summary}><span><Sparkles aria-hidden="true" />{t("insight.summary")}</span>{c.summaries[id]}</p>}
+      {id === "flow" && <p className={styles.summary}>{summaryLabel(t("insight.summary"))}{c.summaries.flow}</p>}
       {body}
     </div>
   </section>;
 
   return frame(<>
     <header className={styles.header}>
-      <Link href="/admin/insights" className={styles.back} aria-label={t("insight.backToList")}><ChevronLeft aria-hidden="true" /></Link>
+      <Link href="/admin/insights" className={styles.back} aria-label={t("insight.backToList")}><Image src="/assets/design/analysis-detail/back.svg" width={24} height={24} alt="" /></Link>
       <div className={styles.titleCol}>
-        <nav aria-label={t("insight.breadcrumb")} className={styles.crumbs}><Link href="/admin/insights">{t("nav.insights")}</Link>{c.folderName && <span>{c.folderName}</span>}<span aria-current="page">{session.title}</span></nav>
+        <nav aria-label={t("insight.breadcrumb")} className={styles.crumbs}><Link href="/admin/insights">{t("nav.insights")}</Link>{c.folderName && <span>{c.folderName}</span>}</nav>
         <div className={styles.titleRow}>
           <h1 title={session.title}>{session.title}</h1>
-          {c.siblings.length > 1 && <label className={styles.switch}><ChevronDown aria-hidden="true" />
+          {c.siblings.length > 1 && <label className={styles.switch}><Image src="/assets/design/analysis-detail/disclosure.svg" width={24} height={24} alt="" />
             <select value={session.id} onChange={(event) => router.push(`/admin/insights/${event.target.value}`)} aria-label={t("insight.switchMaterial")}>
               {c.siblings.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
             </select>
           </label>}
         </div>
+        <p className={styles.meta}>{[lectureWhen(c.date, locale), c.minutes !== null && t("insight.minutes", { count: c.minutes })].filter(Boolean).join(" · ")}</p>
       </div>
-      <p className={styles.meta}>{[lectureWhen(c.date, locale), c.minutes !== null && t("insight.minutes", { count: c.minutes })].filter(Boolean).join(" · ")}</p>
-      <div className={styles.actions}>
-        {/* Figma ClassPin 2235:2476. */}
-        <Link className={`btn secondary ${styles.aiButton}`} href={reportHref}><Image src="/assets/design/spark.svg" alt="" width={14} height={14} />{t("insight.createReport")}</Link>
-      </div>
+      <Link className={styles.report} href={reportHref}><Image src="/assets/design/analysis-detail/report.svg" alt="" width={17} height={17} />{t("insight.createReport")}</Link>
     </header>
 
-    {card("overview", t("insight.part.overview"), t("insight.sub.overview"), <ScoreBoard board={c.board} />)}
+    {card("overview", t("insight.detail.overview"), t("insight.detail.overviewHelp"), <ScoreBoard board={c.board} />)}
 
-    {card("slides", t("insight.part.slides"), t("insight.sub.slides"), !c.slide ? <p className={styles.empty}>{t("insight.noSlides")}</p> : <div className={styles.split}>
+    {card("flow", t("insight.detail.flow"), t("insight.detail.flowHelp"), <PinFlow perSlide={c.perSlide} />)}
+
+    {card("slides", t("insight.detail.slides"), t("insight.sub.slides"), !c.slide ? <p className={styles.empty}>{t("insight.noSlides")}</p> : <div className={styles.split}>
       <div className={styles.viewer}>
         <SlideCanvas slide={c.slide} showPins={false}>
-          {c.slidePins.map((question) => <span key={question.id} className={styles.pinDot} style={{ left: `${question.x! * 100}%`, top: `${question.y! * 100}%` }} aria-hidden="true" />)}
+          {c.slidePins.map((question) => <span key={question.id} className={styles.pinDot} style={{ left: `${question.x! * 100}%`, top: `${question.y! * 100}%` }} aria-hidden="true"><Image src="/assets/design/analysis-detail/pin.svg" alt="" width={50} height={50} /></span>)}
         </SlideCanvas>
         <div className={styles.pager}>
-          <button type="button" className={styles.pageButton} disabled={c.index === 0} onClick={() => c.select(c.index - 1)} aria-label={t("session.previousSlide")}><ChevronLeft aria-hidden="true" /></button>
+          <button type="button" className={styles.pageButton} disabled={c.index === 0} onClick={() => c.select(c.index - 1)} aria-label={t("session.previousSlide")}><Image src="/assets/design/analysis-detail/back.svg" width={24} height={24} alt="" /></button>
           <span><b>{c.index + 1}</b> / {c.slideCount}</span>
-          <button type="button" className={styles.pageButton} disabled={c.index >= c.slideCount - 1} onClick={() => c.select(c.index + 1)} aria-label={t("session.nextSlide")}><ChevronRight aria-hidden="true" /></button>
+          <button type="button" className={styles.pageButton} disabled={c.index >= c.slideCount - 1} onClick={() => c.select(c.index + 1)} aria-label={t("session.nextSlide")}><Image src="/assets/design/analysis-detail/next.svg" width={24} height={24} alt="" /></button>
         </div>
         <ul className={styles.thumbs}>{session.slides.map((slide, index) => <li key={slide.id}>
           <button type="button" aria-pressed={index === c.index} aria-label={t("common.slideNumber", { number: index + 1 })} onClick={() => c.select(index)}>
@@ -86,44 +89,39 @@ export default function InsightsPage() {
         </li>)}</ul>
       </div>
       <div className={styles.slideSide}>
-        <h3 className={styles.slideTitle}><span className={styles.chip}>P.{c.index + 1}</span>{c.slide.title || t("common.slideNumber", { number: c.index + 1 })}</h3>
         {/* DSH-040: counts live in the PIN flow chart below; this side is the slide's analysis and its PINs. */}
         {!c.slidePins.length ? <p className={styles.empty}>{t("insight.noPins")}</p> : <>
           <h4 className={styles.sideHead}>{t("insight.contentAnalysis")}</h4>
-          {c.slideSummary ? <p className={styles.summary}><span><Sparkles aria-hidden="true" />{t("insight.aiSummary")}</span>{c.slideSummary}</p>
+          {c.slideSummary ? <p className={styles.summary}>{summaryLabel(t("insight.aiSummary"))}{c.slideSummary}</p>
             : c.slidesPending ? waiting(2) : <p className={styles.hint}>{c.slideNote}</p>}
-          <div className={styles.listHead}><h4>PIN <span>{c.slidePins.length}</span></h4><small>{t("student.sortByEmpathy")}</small></div>
-          <ul className={styles.slideQuestions}>{c.slidePins.map((question) => <li key={question.id}>
-            <MessageCircleQuestion aria-hidden="true" /><p>{question.text}</p><small>{t("insight.empathy", { count: question.reactionCount })}</small>
-          </li>)}</ul>
+          <div className={styles.listHead}><h4>{t("insight.detail.slideQuestions", { number: c.index + 1 })} · {c.slidePins.length}</h4><small>{t("student.sortByEmpathy")}</small></div>
+          {questions(c.slidePins)}
         </>}
       </div>
     </div>)}
 
-    {card("flow", t("insight.part.flow"), t("insight.sub.flow"), <PinFlow perSlide={c.perSlide} />)}
-
-    {card("questions", t("insight.part.questions"), t("insight.sub.questions"), <div className={styles.split}>
+    {card("questions", t("insight.detail.questions"), t("insight.sub.questions"), <div className={`${styles.split} ${styles.topicSplit}`}>
       <div className={styles.types}>
         <h3>{t("insight.questionTypes")}</h3>
-        {c.types?.length ? <ul>{c.types.map((type) => <li key={type.key}>
-          <button type="button" aria-pressed={c.detail?.key === type.key} onClick={() => c.pick(type.key)}>
-            <span className={styles.typeRow}><span>{type.title}</span><small>{t("common.cases", { count: type.count })} · {type.percent}%</small></span>
-            <i aria-hidden="true"><span style={{ width: `${c.types![0].count ? (type.count / c.types![0].count) * 100 : 0}%` }} /></i>
-          </button>
-        </li>)}</ul> : c.typesPending ? waiting(5, true) : <p className={styles.empty} role="status">{c.typesNote}</p>}
+        {c.types?.length && c.detail ? <>
+          <p className={styles.summary}>{summaryLabel(t("insight.summary"))}{c.summaries.questions}</p>
+          <TopicPie topics={c.types} selected={c.detail.key} onSelect={c.pick} />
+        </> : c.typesPending ? waiting(5, true) : <p className={styles.empty} role="status">{c.typesNote}</p>}
       </div>
-      <div className={styles.typeSide}>
-        {c.typesPending && <div className={styles.skeleton} aria-hidden="true">{[0, 1, 2, 3].map((line) => <i key={line} />)}</div>}
-        {c.detail && <>
-          <h4 className={styles.sideHead}>{c.detail.title} <span>{t("common.cases", { count: c.detail.count })}</span></h4>
-          {c.detail.summary && <p className={styles.summary}><span><Sparkles aria-hidden="true" />{t("insight.aiSummary")}</span>{c.detail.summary}</p>}
-          <p className={styles.hint}>{t("insight.typeSlides", { slides: c.detail.slides })}</p>
-          <div className={styles.listHead}><h4>{t("insight.typeQuestions")} <span>{c.detail.questions.length}</span></h4><small>{t("student.sortByEmpathy")}</small></div>
-          <ul className={styles.slideQuestions}>{c.detail.questions.map((question) => <li key={question.id}>
-            <span className={styles.chip}>P.{question.slideIndex + 1}</span><p>{question.text}</p><small>{t("insight.empathy", { count: question.reactionCount })}</small>
-          </li>)}</ul>
-        </>}
-      </div>
+      {c.typesPending && <div className={styles.typeSide}><div className={styles.skeleton} aria-hidden="true">{[0, 1, 2, 3].map((line) => <i key={line} />)}</div></div>}
+      {c.detail && <div className={styles.typeSide} style={{ "--topic-color": c.detail.color } as CSSProperties}>
+        <div className={styles.topicHead} aria-live="polite">
+          <h4>{t("insight.detail.rank", { number: c.detail.rank })} | {c.detail.title}</h4>
+          <strong>{c.detail.percent}% / {t("common.cases", { count: c.detail.count })}</strong>
+        </div>
+        <div className={styles.topicBody}>
+          <div className={styles.summary}>{c.detail.summary && <>{summaryLabel(t("insight.aiSummary"))}{c.detail.summary}</>}
+            <div className={styles.slideChips}>{t("insight.detail.onSlides")}{c.detail.slides.map(([slide, count]) => <span key={slide}>P.{slide + 1} ({count})</span>)}</div>
+          </div>
+          <div className={styles.listHead}><h4>{t("insight.typeQuestions")} · {c.detail.count}</h4><small>{t("student.sortByEmpathy")}</small></div>
+          {questions(c.detail.questions)}
+        </div>
+      </div>}
     </div>)}
   </>);
 }

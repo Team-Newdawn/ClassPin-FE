@@ -53,6 +53,13 @@ export async function readAnalysis(db: Db, ownerId: string, materialId: string) 
   return data as AnalysisRow | null;
 }
 
+export async function requireVisibleAnalysis(db: Db, ownerId: string, materialId: string) {
+  const { data, error } = await db.from("current_deleted_analysis_results")
+    .select("lecture_id").eq("owner_id", ownerId).eq("material_id", materialId).limit(1);
+  if (error) throw new InsightRequestError("REPORT_STORAGE_UNAVAILABLE", 503);
+  if (data.length) throw new InsightRequestError("NOT_FOUND", 404);
+}
+
 /**
  * RPT-120..125: the material's shared analysis. `ready` resolves with the result (stored, joined, or new); `run` is the run this
  * server is doing for it, null when the stored result was reused. The caller keeps `run.settled` alive (Next `after()`): it also

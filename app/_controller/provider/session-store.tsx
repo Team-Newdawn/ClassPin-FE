@@ -6,9 +6,9 @@ import { useAuth } from "@/app/_controller/provider/auth-context";
 import { defaultQuestionCategorySettings, isParticipantPointAnchor, normalizeClassFolderColorIndex, normalizeClassFolderName, normalizeClassFolderPurpose, normalizeClassFolderPurposeLabel, normalizeQuestionCategorySettings, type ClassFolder, type ClassSession, type CreateClassFolderInput, type ParticipantQuestionInput, type PresentationQrPosition, type Question, type Slide } from "@/app/_model/core/types";
 import { withQuestionReaction } from "@/app/_model/lecture/question-reactions";
 import { normalizeSessions, patchSession, serializeSessionsForFailureCache } from "@/app/_model/lecture/session";
-import { classSessionPersistenceEnabled, createClassFolder as persistClassFolder, deleteClassFolder as persistClassFolderDeletion, deleteClassSession as persistSessionDeletion, deleteSessionSlide, fetchLectureSnapshot, fetchLiveSession, fetchLiveSessionById, fetchOwnedClassFolders, fetchOwnedSessions, fetchSessionSlides, markQuestionResolved, moveSessionToFolder as persistSessionFolder, persistSession, postAnswer, updateClassFolder as persistClassFolderUpdate, saveSlideInstructorNote, setQuestionReaction as persistQuestionReaction, submitQuestion, subscribeToLecture, updateLecture, updateQuestion as persistQuestionUpdate, type LectureRealtimeRow } from "@/app/_service/lecture/class-session-service";
+import { classSessionPersistenceEnabled, showFolderLecture, createClassFolder as persistClassFolder, deleteClassFolder as persistClassFolderDeletion, deleteClassSession as persistSessionDeletion, deleteSessionSlide, fetchLectureSnapshot, fetchLiveSession, fetchLiveSessionById, fetchOwnedClassFolders, fetchOwnedSessions, fetchSessionSlides, markQuestionResolved, moveSessionToFolder as persistSessionFolder, persistSession, postAnswer, updateClassFolder as persistClassFolderUpdate, saveSlideInstructorNote, setQuestionReaction as persistQuestionReaction, submitQuestion, subscribeToLecture, updateLecture, updateQuestion as persistQuestionUpdate, type LectureRealtimeRow } from "@/app/_service/lecture/class-session-service";
 import { coalesceRefresh } from "@/app/_model/lecture/live-refresh";
-import { LECTURE_QUESTIONS_CHANGED_EVENT, lectureReactionTopic } from "@/app/_model/lecture/lecture-reactions";
+import { LECTURE_MOVED_EVENT, LECTURE_QUESTIONS_CHANGED_EVENT, lectureReactionTopic } from "@/app/_model/lecture/lecture-reactions";
 import { publishRealtimeReaction } from "@/app/_service/lecture/realtime-reaction-service";
 
 const STORAGE_KEY = "pin-class-sessions-v1";
@@ -47,6 +47,11 @@ type Store = {
   loadSessionByCode: (code: string) => Promise<ClassSession | null>;
   loadSessionById: (sessionId: string) => Promise<ClassSession | null>;
   setActiveSession: (sessionId: string | null) => void;
+  /**
+   * LRR-033: 이 강의를 그 폴더가 "지금 보여 주는 강의"로 저장하고, 진행 화면·발표 화면·청중에게 다시 확인하라고 알린다.
+   * 강의 상태(LIVE 여부, 시간)는 바꾸지 않는다. 미분류 자료는 아무것도 하지 않는다. announce: 값이 그대로여도 알린다(강의 시작).
+   */
+  showLecture: (sessionId: string, announce?: boolean) => Promise<void>;
   /** 다른 참여자의 질문 변경 broadcast 를 받았을 때 활성 세션의 질문 목록 재조회를 예약한다. */
   notifyQuestionsChanged: (sessionId: string) => void;
 };
@@ -387,6 +392,7 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
     }
     const materialVersionId = crypto.randomUUID();
     const session: ClassSession = {
+      instructorView: true,
       id: crypto.randomUUID(), courseId: crypto.randomUUID(), materialId: crypto.randomUUID(), materialVersionId,
       folderId: input.folderId,
       code: makeCode(), title: input.title, fileName: input.fileName,
@@ -447,6 +453,17 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
       .finally(() => lookups.current.delete(key));
     lookups.current.set(key, lookup);
     return lookup;
+  }, []);
+
+  const showLecture = useCallback<Store["showLecture"]>(async (sessionId, announce = false) => {
+    const folderId = sessionsByIdRef.current.get(sessionId)?.folderId;
+    if (!folderId || !classSessionPersistenceEnabled) return;
+    const previous = await showFolderLecture(folderId, sessionId);
+    // 이전 강의의 토픽: 그 강의를 보던 창과 청중이 옮겨 온다. 새 강의의 토픽: 그 강의를 기다리던 청중이 들어온다.
+    const moved = previous === sessionId ? (announce ? [sessionId] : []) : [previous, sessionId];
+    for (const id of moved) {
+      if (id) void publishRealtimeReaction(lectureReactionTopic(id), LECTURE_MOVED_EVENT, {}).catch((error) => console.error("Lecture moved signal failed", error));
+    }
   }, []);
 
   const value = useMemo<Store>(() => ({
@@ -632,6 +649,8 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
       // BE가 LIVE 시작마다 started_at 을 다시 찍는다. 응답이 오기 전에도 경과 시간이 0부터 가도록 같은 값을 미리 둔다.
       const startedAt = status === "live" ? new Date().toISOString() : previous.startedAt;
       await saveLectureSettings(sessionId, { status, startedAt }, { status: previous.status, startedAt: previous.startedAt }, { status });
+      // 시작한 강의가 폴더의 보여 주는 강의가 된다. 저장이 실패해도 강의는 이미 시작됐으므로 시작을 실패로 만들지 않는다.
+      if (status === "live") await showLecture(sessionId, true).catch((error) => console.error("Shown lecture save failed", error));
     },
     setPresentationAutoplay: async (sessionId, enabled) => {
       const previous = sessionsById.get(sessionId)?.presentationAutoplay;
@@ -688,6 +707,7 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
       }));
     },
     setActiveSession: setActiveSessionId,
+    showLecture,
     notifyQuestionsChanged,
     loadSessionByCode: (code) => loadLiveSession(
       `code:${code.toLowerCase()}`,
@@ -699,7 +719,7 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
       sessionsById.get(sessionId),
       () => fetchLiveSessionById(sessionId)
     )
-  }), [createFolder, createSession, folders, foldersById, loadLiveSession, notifyQuestionsChanged, ready, saveLectureSettings, sessions, sessionsByCode, sessionsById, updateSession]);
+  }), [createFolder, createSession, folders, foldersById, loadLiveSession, notifyQuestionsChanged, ready, saveLectureSettings, sessions, sessionsByCode, sessionsById, showLecture, updateSession]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

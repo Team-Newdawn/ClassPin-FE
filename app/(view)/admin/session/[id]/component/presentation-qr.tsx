@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { clampQrSize, type PresentationOptions, type presentationOptions } from "@/app/_model/presentation/presentation-options";
 import styles from "./presentation-qr.module.css";
+import { uiZoom } from "@/app/component/layout/ui-zoom";
 
 type Layout = ReturnType<typeof presentationOptions>;
 
@@ -42,7 +43,7 @@ export function PresentationQr({ options, onChange, joinUrl, code }: {
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     setPreview(drag.resize
-      ? { qrSize: clampQrSize(drag.size + (Math.abs(dx) > Math.abs(dy) ? dx : dy)), qrOffset: options.qrOffset }
+      ? { qrSize: clampQrSize(drag.size + (Math.abs(dx) > Math.abs(dy) ? dx : dy) / uiZoom()), qrOffset: options.qrOffset }
       : { qrSize: size, qrOffset: offsetAt(drag.box.left - drag.parent.left + dx, drag.box.top - drag.parent.top + dy, drag.box, drag.parent) });
   };
   const finish = (event: PointerEvent<HTMLElement>) => {

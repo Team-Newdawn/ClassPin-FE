@@ -9,6 +9,7 @@ import {
   SOURCE_FILE_TOO_LARGE_ERROR,
   sourceFileExtension,
   type SourceFileExtension,
+  pdfPageImagePath,
 } from "@/app/_model/material/upload";
 
 type ConvertCallbacks = {
@@ -77,10 +78,14 @@ function uploadSource(
   });
 }
 
-async function removeSource(sourcePath: string) {
+/** Best-effort delete of an uploaded source that will not become a material, with the page images stored beside a PDF. */
+export async function removeSource(sourcePath: string) {
   const client = getSupabaseClient();
   if (!client) return;
-  const { error } = await client.storage.from(SOURCE_BUCKET).remove([sourcePath]);
+  const bucket = client.storage.from(SOURCE_BUCKET);
+  const pages = pdfPageImagePath(sourcePath, 0).replace(/\/0\.jpg$/, "");
+  const { data } = pages === sourcePath ? { data: null } : await bucket.list(pages, { limit: 10_000 });
+  const { error } = await bucket.remove([sourcePath, ...(data ?? []).map((file) => `${pages}/${file.name}`)]);
   if (error) console.error("Source material cleanup failed:", error.message);
 }
 

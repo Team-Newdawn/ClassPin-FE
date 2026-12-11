@@ -78,8 +78,8 @@ test("business services use REST DTOs, preserve settings, and strip participant 
   const lectureSettings = () => (service.rpcCalls.at(-1)?.args as { settings: unknown } | undefined)?.settings;
   const requests: { url: string; method: string; token: string | null; body: Record<string, unknown> }[] = [];
   const folder = { id: "folder", name: "Folder", created_at: "2026-09-28", color_index: 2, purpose: "other", purpose_label: "Research" };
-  const slide = { id: "slide", page_index: 0, material_version_id: "version", image_path: "owner/slide.jpg", source_page_index: null, slide_instructor_notes: [{ body: "private note" }] };
-  const lecture = { id: "lecture", course_id: "course", title: "Lecture", join_code: "PIN123", status: "live", current_page: 0, presentation_autoplay: true, presentation_interactions: true, show_question_pins: true, show_presentation_qr: true, presentation_qr_position: "bottom-right", allow_question_reactions: false, allow_emoji_reactions: true, created_at: "2026-09-28", materials: [{ id: "material", file_name: "deck.pptx", created_at: "2026-09-28", material_versions: [{ id: "version", version_no: 1, source_path: "owner/source.pptx", slides: [slide] }] }], questions: [{ id: "existing", slide_id: "slide", category: "concept", marker: "pin", raw_text: "Why?", status: "unanswered", created_at: "2026-09-28", answers: [{ body: "latest", created_at: "2026-09-30" }, { body: "older", created_at: "2026-09-28" }, { body: "latest tie", created_at: "2026-09-30" }] }] };
+  const slide = { id: "slide", page_index: 4, material_version_id: "version", image_path: "owner/slide.jpg", source_page_index: null, slide_instructor_notes: [{ body: "private note" }] };
+  const lecture = { id: "lecture", course_id: "course", title: "Lecture", join_code: "PIN123", status: "live", current_page: 0, presentation_autoplay: true, presentation_interactions: true, show_question_pins: true, show_presentation_qr: true, presentation_qr_position: "bottom-right", allow_question_reactions: false, allow_emoji_reactions: true, created_at: "2026-09-28", materials: [{ id: "material", file_name: "deck.pptx", created_at: "2026-09-28", material_versions: [{ id: "version", version_no: 1, source_path: "owner/source.pptx", slides: [slide] }] }], questions: [{ id: "existing", slide_id: "slide", region_anchors: { kind: "point", coords: { x: 0.25, y: 0.5 } }, category: "concept", marker: "pin", raw_text: "Why?", status: "unanswered", created_at: "2026-09-28", answers: [{ body: "latest", created_at: "2026-09-30" }, { body: "older", created_at: "2026-09-28" }, { body: "latest tie", created_at: "2026-09-30" }] }] };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const url = String(input), method = init?.method ?? "GET";
@@ -91,6 +91,8 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     else if (url.endsWith("/join/BEFORE1")) return new Response(null, { status: 204 });
     else if (url.endsWith("/join/ENDED1") || url.endsWith("/participant/lectures/ended/state")) return Response.json({ error: "Gone" }, { status: 410 });
     else if (url.endsWith("/join/NONE01")) return Response.json({ error: "Not found" }, { status: 404 });
+    // authorName을 아직 모르는 백엔드: 모르는 필드를 400으로 거절한다.
+    else if (method === "POST" && url.endsWith("/participant/lectures/lecture/questions") && init?.body && "authorName" in JSON.parse(String(init.body))) return Response.json({ error: "Bad request" }, { status: 400 });
     else if (url.endsWith("/join/PIN123") || url.endsWith("/participant/lectures/lecture") || url.endsWith("/state")) response = lecture;
     else if (url.endsWith("/questions") && method === "GET") response = [];
     else if (url.endsWith("/courses/course")) response = { deleted: true, cleanupPending: true };
@@ -106,10 +108,13 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     lecture.materials.push({ ...lecture.materials[0], id: "newer-material", created_at: "2026-10-01" });
     lecture.materials[0].material_versions.push({ ...lecture.materials[0].material_versions[0], id: "same-version", slides: [] });
     const [session] = await service.fetchOwnedSessions();
+    // A persisted page index can be sparse. The question points to the slide in player navigation order.
+    assert.deepEqual([session.questions[0].slideIndex, session.questions[0].x, session.questions[0].y], [0, 0.25, 0.5]);
     assert.equal(session.materialId, "material");
     assert.equal(session.materialVersionId, "version");
     assert.equal(session.questions[0].answer, "latest tie");
     assert.equal(session.presentationAutoplay, true);
+    assert.equal(session.instructorView, true);
     assert.equal(session.showQuestionLabels, true);
     await service.updateLecture("lecture", { show_question_labels: false });
     assert.equal((await service.fetchOwnedSessions())[0].presentationOptions?.qrSize, 96);
@@ -128,6 +133,7 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     assert.equal((await service.controlLectureRemote("remote-token", 0)).questions, undefined);
     assert.equal(session.slides[0].speakerNote, "private note");
     const audience = await service.fetchLiveSession("PIN123");
+    assert.equal(audience?.instructorView, undefined);
     assert.deepEqual([session.allowQuestionReactions, session.allowEmojiReactions, audience?.allowQuestionReactions], [false, true, false]);
     assert(audience);
     assert(!("speakerNote" in audience.slides[0]));
@@ -148,6 +154,10 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     const question = { id: "question", sessionId: "lecture", slideIndex: 0, x: 0.4, y: 0.6, anchorKind: "point" as const, category: "concept" as const, marker: "pin" as const, text: "Why?", status: "unanswered" as const, isMine: true, reactionCount: 0, reactedByMe: false, createdAt: "2026-09-28" };
     await service.submitQuestion(session, question);
     assert.deepEqual(requests.at(-1)?.body, { id: "question", slideId: "slide", x: 0.4, y: 0.6, category: "concept", marker: "pin", text: "Why?" });
+    // 닉네임이 있으면 authorName을 보내고, 400이면 질문을 잃지 않게 authorName 없이 한 번 더 보낸다.
+    await service.submitQuestion(session, { ...question, authorName: "민찬" });
+    assert.equal(requests.at(-2)?.body.authorName, "민찬");
+    assert.deepEqual(requests.at(-1)?.body, { id: "question", slideId: "slide", x: 0.4, y: 0.6, category: "concept", marker: "pin", text: "Why?" });
     const count = requests.length;
     await assert.rejects(service.submitQuestion(session, { ...question, anchorKind: "box" }), /point anchor/);
     assert.equal(requests.length, count);
@@ -160,7 +170,7 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     assert.equal(material?.status, "before");
     assert.deepEqual(lectureSettings(), { status: "live" });
     assert.equal(material?.sourcePath, "owner/source.pptx");
-    assert.deepEqual(material?.slides, [{ id: "slide", pageIndex: 0, imagePath: "owner/slide.jpg", sourcePageIndex: null }]);
+    assert.deepEqual(material?.slides, [{ id: "slide", pageIndex: 4, imagePath: "owner/slide.jpg", sourcePageIndex: null }]);
     await service.persistSession(session, "owner/source.pptx");
     assert.deepEqual(lectureSettings(), { status: "live", presentation_autoplay: true });
     const writes = service.rpcCalls.length;

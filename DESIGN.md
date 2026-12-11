@@ -441,6 +441,8 @@ Pin은 Desktop-first responsive web application이며 App Shell 구조를 따른
 | md | 768–1023 | 축소 72px 또는 overlay | KPI grid 2열 |
 | sm | 0–767 | Navigation drawer | 테이블 → 카드 리스트 · 지도 상세 Bottom sheet · KPI 1열 |
 
+Figma의 데스크톱 수치는 1920×1080px 화면 기준이다. 강사 화면은 수치를 그대로 쓰고 화면 전체를 `창 너비 ÷ 1920 × 1.1` 비율로 줄인다(가장 작은 값 80%, 1746px 이상과 1024px 이하는 100%). 규칙과 구현 위치는 `docs/ohpin-figma-ui-redesign.md`의 "데스크톱 1920px 기준 화면 비율" 절에 있다.
+
 ## Elevation & Depth
 
 기본 카드는 shadow 없이 **1px border**(neutral-200)만 사용한다. Primary button glow는 금지. 시각적 위계는 border와 배경 대비로 우선 표현하고, shadow는 떠 있는 레이어에만 부여한다.

@@ -51,12 +51,6 @@ export function presentationAutoplayDelay(
   return showPins && pinCount > 0 ? 1000 : 3000;
 }
 
-export function slideIndexFromPageNumber(pageNumber: string, slideCount: number) {
-  if (!pageNumber.trim()) return null;
-  const parsed = Number(pageNumber);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= slideCount ? parsed - 1 : null;
-}
-
 export function findIncomingPins<T extends { id: string }>(pins: readonly T[], previousPinIds: readonly string[]) {
   const previous = new Set(previousPinIds);
   return pins.filter((pin) => !previous.has(pin.id));

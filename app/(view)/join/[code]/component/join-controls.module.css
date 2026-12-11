@@ -1,0 +1,25 @@
+.controls{position:relative;display:flex;align-items:center;gap:8px;padding:12px 0 0}
+.pages{display:flex;flex:none;align-items:center;gap:4px;height:44px;padding:0 4px;border-radius:999px;background:var(--color-bg-subtle);color:var(--color-text-primary);font-size:14px;font-weight:500}
+.pages button{position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--color-text-secondary)}
+.pages button::after{content:"";position:absolute;inset:-4px}
+.pages button:hover:not(:disabled){background:var(--color-border)}
+.pages button:disabled{opacity:.35}
+.pages svg{width:18px;height:18px}
+.pages span{min-width:40px;text-align:center}
+.status,.follow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:28px;line-height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:500}
+.status{flex:0 1 auto;background:var(--color-bg-subtle);color:var(--color-text-secondary)}
+/* 버튼은 44px 터치 영역이고, 안쪽 span이 눈에 보이는 28px 알약이다. */
+.follow{display:flex;align-items:center;min-width:0;flex:0 1 auto;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.follow span{display:inline-flex;align-items:center;gap:2px;background:var(--color-brand-subtle);color:var(--color-brand)}
+.follow:hover span{background:var(--color-border)}
+.follow svg{flex:none;width:14px;height:14px}
+.reactions{position:relative;flex:none;margin-left:auto}
+.toggle{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--color-border);border-radius:999px;background:var(--color-bg-surface)}
+.toggle:hover{background:var(--color-bg-subtle)}
+.toggle.active{border-color:var(--color-brand);background:var(--color-brand-subtle)}
+.picker{position:absolute;right:0;bottom:calc(100% + 8px);z-index:20;display:flex;gap:2px;padding:1px;border:1px solid var(--color-border);border-radius:999px;background:var(--color-bg-surface);box-shadow:var(--shadow-md)}
+.picker button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:transparent}
+.picker button:hover{background:var(--color-bg-subtle)}
+@media(min-width:761px) and (orientation:landscape){.controls{flex:none;padding:0}}
+/* 좁은 휴대폰에서 "발표자 화면(12p) 따라가기"가 잘리지 않게 화살표를 빼고 여백을 줄인다. */
+@media(max-width:380px){.follow svg{display:none}.status,.follow span{padding:0 8px}}

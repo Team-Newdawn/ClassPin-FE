@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { ChevronDown } from "@/app/component/icon/icons";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import type { Question } from "@/app/_model/core/types";
 import { useQuestionSummary, type SummaryPurpose } from "./pin-cluster-controller";
@@ -30,6 +31,8 @@ export function PinClusterPopover({ questions, folder, summary, highlightedId, o
   const { t } = useLanguage();
   const ref = useRef<HTMLElement>(null);
   const [sort, setSort] = useState<"empathy" | "newest">("empathy");
+  const [open, setOpen] = useState(false);
+  const listId = useId();
   // questions는 PIN 번호와 같은 공감순이다. 최신순으로 바꿔도 번호는 PIN에 붙은 번호를 유지한다.
   const sorted = useMemo(() => sort === "newest" ? [...questions].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : questions, [questions, sort]);
   const numbers = useMemo(() => new Map(questions.map((question, index) => [question.id, index + 1])), [questions]);
@@ -46,22 +49,25 @@ export function PinClusterPopover({ questions, folder, summary, highlightedId, o
 
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [highlightedId, sort]);
+  }, [highlightedId, sort, open]);
 
   const x = questions.reduce((sum, question) => sum + (question.x ?? 0), 0) / questions.length;
   return <section
     ref={ref}
     className={styles.popover}
     role="dialog"
-    aria-labelledby="pin-cluster-title"
+    aria-label={t("session.clusterTitle", { count: questions.length })}
     style={{ left: `clamp(8px, calc(${x * 100}% ${x > 0.5 ? "- 388px" : "+ 68px"}), calc(100% - 328px))` }}
     onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}
   >
-    <header><h2 id="pin-cluster-title">{t("session.clusterTitle", { count: questions.length })}</h2><button type="button" autoFocus onClick={onClose} aria-label={t("common.close")}><Image src="/assets/design/cluster-close.svg" width={14} height={14} alt="" /></button></header>
     <QuestionSummary questions={questions} folder={folder} text={summary} />
-    <div className={styles.list}>
+    {/* 닫기는 Escape·바깥 클릭. 처음 초점은 목록 펼치기 버튼에 둔다. */}
+    <button type="button" className={styles.toggle} autoFocus aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+      <span><b>{t("session.clusterViewCount", { count: questions.length })}</b>{t("session.clusterViewAll")}</span>
+      <ChevronDown aria-hidden="true" />
+    </button>
+    <div id={listId} className={styles.list} hidden={!open}>
       <div className={styles.listHeader}>
-        <h3>{t("common.question")} <span>{questions.length}</span></h3>
         <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} aria-label={t("student.sortQuestions")}>
           <option value="empathy">{t("student.sortByEmpathy")}</option>
           <option value="newest">{t("student.sortByNewest")}</option>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useParams } from "next/navigation";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useSessions } from "@/app/_controller/provider/session-store";
@@ -10,7 +10,8 @@ import { useAudienceHeartbeat } from "@/app/_controller/live/use-live-audience";
 import { LECTURE_REACTION_EVENT, lectureReactionTopic, type LectureReactionEmoji } from "@/app/_model/lecture/lecture-reactions";
 import { questionsByEmpathy, questionsByNewest } from "@/app/_model/lecture/question-reactions";
 import { groupQuestionsBySlide } from "@/app/_model/material/stats";
-import { LectureClosedError, QuestionRateLimitError } from "@/app/_service/lecture/class-session-service";
+import { visibleJoinPins } from "@/app/_model/lecture/pin-clusters";
+import { LectureClosedError, QuestionRateLimitError, resolveJoinTarget } from "@/app/_service/lecture/class-session-service";
 import { publishRealtimeReaction } from "@/app/_service/lecture/realtime-reaction-service";
 import { acceptsQuestionCategory, enabledQuestionCategories, type Question, type QuestionCategory, type QuestionMarker } from "@/app/_model/core/types";
 import { usePrefetchNeighborSlides } from "@/app/_controller/presentation/use-prefetch-neighbor-slides";
@@ -27,17 +28,82 @@ type DraftQuestion = {
 };
 const EMPTY_QUESTIONS: Question[] = [];
 const JOIN_RETRY_LIMIT = 5;
+// 보여 주는 강의가 바뀌면 참여자 전원이 새 강의를 한꺼번에 불러오므로 사람마다 이 시간 안에서 다르게 기다린다.
+const JOIN_MOVE_JITTER_MS = 5_000;
 // 이모지 하나가 참여자 전원에게 퍼지므로 연타가 N²로 불어나지 않게 사람마다 1초에 하나만 보낸다.
 const EMOJI_REACTION_INTERVAL_MS = 1_000;
 
-export function useJoinSessionController() {
+/** 닉네임 최대 글자 수. 백엔드 제약(`questions.author_name`)과 같은 값이어야 한다. */
+export const NICKNAME_MAX_LENGTH = 20;
+
+// 입장이 몰려 서버가 잠시 밀릴 때 모두가 같은 순간 다시 두드리지 않도록 사람마다 다른 시간을 기다린다.
+const joinRetryDelay = (attempt: number) => Math.min(16_000, 1_000 * 2 ** attempt) + Math.random() * 3_000;
+// 자료가 바뀌면 참여자 전원이 새 강의를 한꺼번에 불러오므로 사람마다 이 시간 안에서 다르게 기다린다.
+
+/** 탭이 보이는 동안 사람마다 다른 15~20초 간격으로 부르고, 탭이 다시 보이면 바로 한 번 부른다. */
+function useVisiblePoll(enabled: boolean, run: () => void) {
+  useEffect(() => {
+    if (!enabled) return;
+    const tick = () => { if (document.visibilityState === "visible") run(); };
+    const timer = setInterval(tick, 15_000 + Math.random() * 5_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
+  }, [enabled, run]);
+}
+
+/**
+ * LRR-031: 주소의 접속 코드(폴더 코드 또는 강의 코드)가 지금 이어지는 강의 코드를 찾는다.
+ * LIVE 강의가 없으면 기다리며 다시 묻고, 한 번 강의에 들어간 뒤에는 다른 LIVE 강의가 생길 때만 옮긴다.
+ * ponytail: 기다리는 탭마다 15~20초에 한 번 묻는다. 대기 인원이 수천 명이 되면 폴더 토픽 broadcast로 바꾼다.
+ */
+export function useJoinTarget() {
+  const { t } = useLanguage();
+  const entry = useParams<{ code: string }>().code;
+  // undefined: 찾는 중, null: 없는 코드, code 가 null: 들어갈 LIVE 강의 없음(lecture 가 있으면 그 강의의 시작을 기다린다).
+  const [target, setTarget] = useState<{ code: string | null; lecture?: string } | null>();
+  const [failed, setFailed] = useState(false);
+  const [round, setRound] = useState(0);
+  const settled = useRef(false);
+  const recheck = useCallback(() => setRound((value) => value + 1), []);
+  // LRR-034: 보여 주는 강의가 바뀌었다는 신호. 어디로 갈지는 신호가 아니라 접속 코드를 다시 물어서 정한다.
+  const move = useCallback(() => { setTimeout(recheck, Math.random() * JOIN_MOVE_JITTER_MS); }, [recheck]);
+  // 시작 전인 강의를 기다리는 동안에도 그 강의의 토픽을 들어서, 강의가 시작되거나 강사가 다른 자료로 가면 바로 안다.
+  useLectureReactions(target && !target.code ? target.lecture ?? null : null, undefined, move);
+
+  useEffect(() => {
+    let active = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const ask = (attempt: number) => void resolveJoinTarget(entry)
+      .then((next) => {
+        if (!active) return;
+        settled.current = true;
+        // 듣던 강의가 끝났을 뿐이면 종료 화면을 그대로 둔다. 폴더가 다른 강의를 보여 주면 그 강의로(시작 전이면 대기 화면으로) 옮긴다.
+        setTarget((current) => next?.code || !current?.code || (next?.lecture && next.lecture !== current.lecture) ? next : current);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        // 이미 화면이 떠 있으면 다음 확인이 다시 묻는다. 처음 들어올 때만 여기서 다시 시도한다.
+        if (settled.current) return;
+        if (attempt < JOIN_RETRY_LIMIT) retry = setTimeout(() => ask(attempt + 1), joinRetryDelay(attempt));
+        else {
+          console.error("Join target lookup failed", error);
+          setFailed(true);
+        }
+      });
+    ask(0);
+    return () => { active = false; clearTimeout(retry); };
+  }, [entry, round]);
+
+  useVisiblePoll(Boolean(target && !target.code), recheck);
+  return { t, entry, target, failed, move, recheck, retry: () => { setFailed(false); recheck(); } };
+}
+
+export function useJoinSessionController(code: string, { move, recheck }: Pick<ReturnType<typeof useJoinTarget>, "move" | "recheck">) {
   const { t, timeAgo } = useLanguage();
-  const params = useParams<{ code: string }>();
-  const code = params.code;
   const finalHref = `/join/${encodeURIComponent(code)}/final`;
   const { sessions, ready, addQuestion, updateQuestion, reactToQuestion, loadSessionByCode, setActiveSession, notifyQuestionsChanged } = useSessions();
   const session = useMemo(() => sessions.find((item) => item.code.toLowerCase() === code.toLowerCase()), [code, sessions]);
-  const { reactions: lectureReactions, addReaction } = useLectureReactions(session?.id ?? null, notifyQuestionsChanged);
+  const { reactions: lectureReactions, addReaction } = useLectureReactions(session?.id ?? null, notifyQuestionsChanged, move);
   useAudienceHeartbeat(session?.status === "live" ? session.id : null);
   const [activeTool, setActiveTool] = useState<StudentTool>("pin");
   const [slideIndex, setSlideIndex] = useState<number | null>(null);
@@ -45,6 +111,8 @@ export function useJoinSessionController() {
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const [viewingQuestionId, setViewingQuestionId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // 비우면 익명이다. 이 페이지를 여는 동안 기억해서 다음 PIN에도 채워 둔다.
+  const [nickname, setNickname] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
@@ -52,10 +120,10 @@ export function useJoinSessionController() {
   const [lookupError, setLookupError] = useState(false);
   const [lookupClosed, setLookupClosed] = useState(false);
   const [lookupAttempt, setLookupAttempt] = useState(0);
-  const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
+  // 고른 PIN: 질문 하나(ids 1개) 또는 PIN 묶음. 고른 슬라이드를 떠나면 풀린다.
+  const [selection, setSelection] = useState<{ slide: number; ids: string[] } | null>(null);
   const [questionSort, setQuestionSort] = useState<QuestionSort>("empathy");
   const [questionScope, setQuestionScope] = useState<"slide" | "all">("slide");
-  const [questionsHidden, setQuestionsHidden] = useState(false);
   const [pendingReactionIds, setPendingReactionIds] = useState<Set<string>>(new Set());
   const [reactionError, setReactionError] = useState<string | null>(null);
   const [emojiError, setEmojiError] = useState<string | null>(null);
@@ -66,7 +134,7 @@ export function useJoinSessionController() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 3000);
+    const timer = setTimeout(() => setToast(null), 1000);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -94,9 +162,8 @@ export function useJoinSessionController() {
       .then(() => setLookupDone(true))
       .catch((error: unknown) => {
         if (error instanceof LectureClosedError) setLookupClosed(true);
-        // 입장이 몰려 서버가 잠시 밀릴 때 모두가 같은 순간 다시 두드리지 않도록 사람마다 다른 시간을 기다린다.
         else if (lookupAttempt < JOIN_RETRY_LIMIT) {
-          retry = setTimeout(() => setLookupAttempt(lookupAttempt + 1), Math.min(16_000, 1_000 * 2 ** lookupAttempt) + Math.random() * 3_000);
+          retry = setTimeout(() => setLookupAttempt(lookupAttempt + 1), joinRetryDelay(lookupAttempt));
           return;
         } else {
           console.error("Live session lookup failed", error);
@@ -113,15 +180,13 @@ export function useJoinSessionController() {
   }, [session?.id, setActiveSession]);
 
   const current = slideIndex ?? session?.currentSlide ?? 0;
+  if (selection && selection.slide !== current) setSelection(null);
   usePrefetchNeighborSlides(session?.slides, current);
   const questionsBySlide = useMemo(() => groupQuestionsBySlide(session?.questions ?? []), [session?.questions]);
   const questionsById = useMemo(() => new Map(session?.questions.map((question) => [question.id, question])), [session?.questions]);
   const hasOwnQuestions = useMemo(() => session?.questions.some((question) => question.isMine) ?? false, [session?.questions]);
   const slideQuestions = useMemo(() => questionsBySlide.get(current) ?? EMPTY_QUESTIONS, [current, questionsBySlide]);
-  const focusedPins = useMemo(() => {
-    const question = questionsById.get(selectedQuestionId ?? "");
-    return question?.slideIndex === current && (question.isMine || session?.showQuestionPins) ? [question] : [];
-  }, [current, questionsById, selectedQuestionId, session?.showQuestionPins]);
+  const slidePins = useMemo(() => visibleJoinPins(slideQuestions, session?.showQuestionPins ?? false), [session?.showQuestionPins, slideQuestions]);
   const submittedQuestions = useMemo(() => {
     const questions = questionScope === "all" ? session?.questions ?? EMPTY_QUESTIONS : slideQuestions;
     return questionSort === "empathy" ? questionsByEmpathy(questions) : questionsByNewest(questions);
@@ -138,6 +203,9 @@ export function useJoinSessionController() {
     }
   });
 
+  // 듣던 강의가 끝나면 같은 폴더에서 다음 강의가 시작되는지 지켜본다.
+  useVisiblePoll(session ? session.status !== "live" : lookupClosed, recheck);
+
   if (!ready || (!session && !lookupDone)) return { state: "loading" as const };
   if (lookupError) return { state: "failed" as const, t, retry: () => { setLookupError(false); setLookupAttempt(0); setLookupDone(false); } };
   if (!session && lookupClosed) return { state: "ended" as const, finalHref, t };
@@ -147,6 +215,8 @@ export function useJoinSessionController() {
   const slide = session.slides[current] ?? session.slides[0];
   if (!slide) return { state: "missing" as const, t };
   const draftQuestion = draftQuestions[slide.id];
+  const selectedQuestions = selection?.ids.flatMap((id) => questionsById.get(id) ?? []) ?? EMPTY_QUESTIONS;
+  const selectedQuestionId = selection?.ids.length === 1 ? selection.ids[0] : null;
   const viewed = questionsById.get(viewingQuestionId ?? "");
   const viewingQuestion = viewed?.slideIndex === current ? viewed : null;
   // ponytail: 질문 유형 선택 UI는 숨기고 강의에서 켜진 첫 유형을 고정 주입한다. BE·DB가 category를 요구하지 않게 되면 필드째 삭제한다.
@@ -179,13 +249,18 @@ export function useJoinSessionController() {
     const question = questionsById.get(questionId);
     if (!question) return;
     if (activeTool === "emoji") setActiveTool("pin");
-    setSelectedQuestionId((currentId) => currentId === question.id ? null : question.id);
+    setSelection(selectedQuestionId === question.id ? null : { slide: question.slideIndex, ids: [question.id] });
     if (question.slideIndex !== current) setSlideIndex(question.slideIndex);
   };
+  const selectCluster = (ids: string[]) => {
+    if (activeTool === "emoji") setActiveTool("pin");
+    setSelection(selection?.ids.join() === ids.join() ? null : { slide: current, ids });
+  };
+  const clearSelection = () => setSelection(null);
   const startEditingQuestion = (questionId: string) => {
     const question = questionsById.get(questionId);
     if (!question) return;
-    setSelectedQuestionId(question.id);
+    setSelection({ slide: question.slideIndex, ids: [question.id] });
     const questionSlide = session.slides[question.slideIndex];
     if (!questionSlide) return;
     if (question.slideIndex !== current) setSlideIndex(question.slideIndex);
@@ -287,6 +362,7 @@ export function useJoinSessionController() {
           width: null,
           height: null,
           path: null,
+          authorName: nickname.trim().slice(0, NICKNAME_MAX_LENGTH) || null,
           ...values
         });
       }
@@ -309,7 +385,7 @@ export function useJoinSessionController() {
     setViewingQuestionId(null);
     setSubmitError(null);
     setComposerOpen(false);
-    if (composerOpen) (document.querySelector<HTMLButtonElement>(".draft-pin, .question-pin.selected") ?? document.querySelector<HTMLButtonElement>(".student-ask-button"))?.focus();
+    if (composerOpen) (document.querySelector<HTMLButtonElement>(".draft-pin, .question-pin.selected") ?? document.querySelector<HTMLButtonElement>(".student-fab"))?.focus();
   };
 
 
@@ -326,13 +402,13 @@ export function useJoinSessionController() {
 
   const changeSlide = (index: number) => {
     setSlideIndex(index);
-    setSelectedQuestionId(null);
+    setSelection(null);
     closeComposer();
   };
 
   const syncToLiveSlide = () => {
     setSlideIndex(null);
-    setSelectedQuestionId(null);
+    setSelection(null);
     closeComposer();
   };
 
@@ -388,6 +464,8 @@ export function useJoinSessionController() {
     slide,
     draftQuestion,
     draftText,
+    nickname,
+    setNickname,
     editingQuestionId,
     viewingQuestion,
     submitting,
@@ -395,13 +473,13 @@ export function useJoinSessionController() {
     composerOpen,
     toast,
     selectedQuestionId,
-    // 질문 카드를 누르면 그 질문 PIN 하나만 보인다. 다른 사람 질문 위치는 강사가 질문 핀 공개를 켰을 때만 보인다.
-    focusedPins,
+    // 고른 PIN 묶음(질문 2개 이상). 시트는 selectedQuestions만 보인다.
+    selectedClusterIds: selection && selection.ids.length > 1 ? selection.ids : undefined,
+    selectedQuestions,
+    slidePins,
     questionSort,
     questionScope,
     setQuestionScope,
-    questionsHidden,
-    setQuestionsHidden,
     captureShielded,
     setCaptureShielded,
     slideQuestions,
@@ -413,6 +491,8 @@ export function useJoinSessionController() {
     placeDraftTag,
     startEditingQuestion,
     selectQuestion,
+    selectCluster,
+    clearSelection,
     updateDraftText,
     startMovingDraftTag,
     moveDraftTag,

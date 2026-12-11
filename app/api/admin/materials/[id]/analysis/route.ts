@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { insightFailure, insightOwner, insightResponse, insightStorage, InsightRequestError, readOwnedInsightSource } from "../../../../../_service/insight/insight-request.ts";
 import { insightAi } from "../../../../../_service/insight/insight-ai.ts";
-import { analysisView, ensureAnalysis, readAnalysis } from "../../../../../_service/insight/material-analysis.ts";
+import { analysisView, ensureAnalysis, readAnalysis, requireVisibleAnalysis } from "../../../../../_service/insight/material-analysis.ts";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -19,11 +19,13 @@ const materialId = async (context: { params: Promise<{ id: string }> }) => {
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { ownerId, authorization } = await insightOwner(request);
-    const id = await materialId(context), ai = insightAi();
+    const id = await materialId(context), db = insightStorage();
+    await requireVisibleAnalysis(db, ownerId, id);
+    const ai = insightAi();
     if (!ai) throw new InsightRequestError("ANALYSIS_NOT_CONFIGURED", 503);
     const source = await readOwnedInsightSource(authorization, [id], request.signal), material = source.materials[0];
     if (material.lectureStatus !== "ended") throw new InsightRequestError("LECTURE_NOT_ENDED", 409);
-    const { row, run } = await ensureAnalysis(insightStorage(), ai, ownerId, source, material);
+    const { row, run } = await ensureAnalysis(db, ai, ownerId, source, material);
     // Not tied to this request: a closed tab still stores the result for the next visit and for reports.
     if (run) after(() => run.settled);
     return insightResponse(analysisView(row));
@@ -34,6 +36,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { ownerId } = await insightOwner(request);
-    return insightResponse(analysisView(await readAnalysis(insightStorage(), ownerId, await materialId(context))));
+    const id = await materialId(context), db = insightStorage();
+    await requireVisibleAnalysis(db, ownerId, id);
+    return insightResponse(analysisView(await readAnalysis(db, ownerId, id)));
   } catch (error) { return insightFailure(error); }
 }

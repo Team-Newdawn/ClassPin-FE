@@ -1,6 +1,11 @@
 export const LECTURE_REACTION_EVENT = "emoji";
 /** 참여자가 질문을 제출한 뒤 같은 토픽으로 보내는 재조회 신호. payload 는 쓰지 않는다. */
 export const LECTURE_QUESTIONS_CHANGED_EVENT = "questions-changed";
+/**
+ * LRR-034: 폴더가 보여 주는 강의가 바뀌었거나 그 강의가 시작됐다는 신호. payload 는 쓰지 않는다.
+ * 받는 쪽(진행 화면, 발표 화면, 청중)은 신호를 믿지 않고 DB 값을 다시 읽는다.
+ */
+export const LECTURE_MOVED_EVENT = "moved";
 export const LECTURE_REACTION_EMOJIS = ["👍", "❓", "💡", "🙁"] as const;
 
 export type LectureReactionEmoji = (typeof LECTURE_REACTION_EMOJIS)[number];

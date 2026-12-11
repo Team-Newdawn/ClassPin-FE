@@ -20,7 +20,7 @@ function LoginContent() {
   const { configured, loading, redirecting, error, startGoogle } = useLoginController(t("login.startError"));
 
   return (
-    <main className={styles.root}>
+    <main className={styles.root} data-desktop-ui>
       <header className={styles.nav}><PinLogo /><LanguageSwitcher /></header>
       <section className={styles.card} aria-labelledby="auth-title">
         <div className={styles.heading}>
@@ -45,34 +45,35 @@ function LoginContent() {
         </div>
         {error && <div className={styles.error} role="alert">{error}</div>}
         {signup && (
-          <div className={styles.onboarding}>
-            <h2>{t("login.stepsTitle")}</h2>
-            <ol>
-              <li>{t("login.stepUpload")}</li>
-              <li>{t("login.stepQr")}</li>
-              <li>{t("login.stepTeach")}</li>
-            </ol>
+          <>
+            <p className={styles.terms}>
+              {t("login.termsPrefix")} <span>{t("login.terms")}</span> {t("login.termsAnd")} <span>{t("login.privacy")}</span>{t("login.termsSuffix")}
+            </p>
+            <div className={styles.onboarding}>
+              <h2>{t("login.stepsTitle")}</h2>
+              <ol>
+                <li>{t("login.stepUpload")}</li>
+                <li>{t("login.stepQr")}</li>
+                <li>{t("login.stepTeach")}</li>
+              </ol>
+            </div>
+          </>
+        )}
+        <div className={styles.student}>
+          <div className={styles.divider}>{t("login.studentTitle")}</div>
+          <div className={styles.studentNote}>
+            <span className={styles.qrIcon}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/assets/design/auth/qr.svg" alt="" width={34} height={34} />
+            </span>
+            <p>{t("login.studentNote")}</p>
           </div>
-        )}
-        <div className={styles.divider}>{t("login.studentTitle")}</div>
-        <div className={styles.studentNote}>
-          <span className={styles.qrIcon}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/design/auth/qr.svg" alt="" width={22} height={22} />
-          </span>
-          <p>{t("login.studentNote")}</p>
         </div>
-        {signup && (
-          <p className={styles.terms}>
-            {t("login.termsPrefix")} <span>{t("login.terms")}</span> {t("login.termsAnd")} <span>{t("login.privacy")}</span>{t("login.termsSuffix")}
-          </p>
-        )}
         <div className={styles.switchAuth}>
           <span>{t(signup ? "login.existingAccount" : "login.noAccount")}</span>
           <button type="button" onClick={() => setSignup(!signup)}>{t(signup ? "login.backToLogin" : "login.signupGuide")}</button>
         </div>
       </section>
-      <footer className={styles.footer}>OhPin · {t("brand.tagline")}</footer>
     </main>
   );
 }

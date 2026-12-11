@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut } from "@/app/component/icon/icons";
+import Image from "next/image";
 import { useAuth } from "@/app/_controller/provider/auth-context";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { LanguageSwitcher } from "@/app/component/control/language-switcher";
@@ -14,10 +14,9 @@ export function WorkspaceAccount({ className = "" }: { className?: string }) {
 
   return (
     <div className={`workspace-account ${className}`}>
-      <LanguageSwitcher />
       <span className="avatar">{name.slice(0, 2).toUpperCase()}</span>
       <span className="workspace-account-copy"><b>{name}</b><small>{profile?.email ?? t("nav.personalWorkspace")}</small></span>
-      {configured && <button type="button" className="logout-btn" title={t("common.logout")} aria-label={t("common.logout")} onClick={() => void signOut().catch((error) => console.error("Sign out failed", error))}><LogOut /></button>}
+      {configured && <button type="button" className="logout-btn" title={t("common.logout")} aria-label={t("common.logout")} onClick={() => void signOut().catch((error) => console.error("Sign out failed", error))}><Image src="/assets/design/dashboard/logout.svg" alt="" width={20} height={20} /></button>}
     </div>
   );
 }
@@ -28,7 +27,10 @@ export function WorkspaceHeader({ spacer = false }: { spacer?: boolean }) {
   return (
     <header className={`${styles.root} workspace-header`}>
       <PinLogo />
-      <WorkspaceAccount />
+      <div className={styles.actions}>
+        <LanguageSwitcher />
+        <WorkspaceAccount />
+      </div>
     </header>
   );
 }

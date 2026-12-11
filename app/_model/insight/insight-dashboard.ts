@@ -9,8 +9,3 @@ export function lectureSpan(startedAt: string | null, endedAt: string | null, qu
   const end = Number.isFinite(ended) ? ended : Math.max(start, ...questions.map((question) => Date.parse(question.createdAt)).filter(Number.isFinite));
   return { start, end: Math.max(start, end) };
 }
-
-/** DSH-052: records that a dashboard was opened; only the 20 most recent stay so the browser record stays small. */
-export function rememberView(viewed: Readonly<Record<string, string>>, id: string, at: string): Record<string, string> {
-  return Object.fromEntries(Object.entries({ ...viewed, [id]: at }).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 20));
-}

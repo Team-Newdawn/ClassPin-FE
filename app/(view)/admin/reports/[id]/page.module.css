@@ -48,7 +48,8 @@
 .newChat{flex:none;padding:4px;border:0;border-radius:6px;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:14px;line-height:1.3;letter-spacing:-.005em;font-weight:600;cursor:pointer}.newChat:hover:not(:disabled){color:var(--color-text-primary)}.newChat:disabled{opacity:.4;cursor:default}.newChat:focus-visible{outline:0;box-shadow:var(--focus)}
 /* The 24px icon sits in a 32px hit area, pulled out so the icon keeps the 16px edge inset. */
 .closeChat{margin-right:-4px}.closeChat[aria-expanded=true]{background:transparent}.closeChat[aria-expanded=true]:hover{background:var(--color-bg-subtle)}
-.sheetClose, .mobileBack, .mobileToc, .mobileChatLabel { display: none; }
+.back { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-control); }
+.sheetClose, .mobileToc, .mobileChatLabel { display: none; }
 .chatBody{flex:1;min-height:0;display:flex;flex-direction:column}
 .log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:24px;padding:20px 24px}
 .hint{margin:0;color:var(--color-text-tertiary);font-size:13px;line-height:20px}
@@ -80,7 +81,6 @@
   .workspace, .workspace[data-chat] { display: block; height: 100%; padding: 0; }
   .canvas { height: 100%; border: 0; border-radius: 0; overflow: hidden; }
   .header { position: relative; height: auto; min-height: 56px; gap: 4px; padding: env(safe-area-inset-top) 12px 0 8px; border-radius: 0; }
-  .mobileBack { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-control); }
   .desktopToc { display: none; }
   .actions { flex: none; gap: 4px; }
   .actions .share { width: 44px; height: 44px; padding: 0; border-radius: 50%; }

@@ -147,7 +147,7 @@ function ChatPanel({ open, onDismiss, label, children }: { open: boolean; onDism
 
 export default function ReportEditorPage() {
   const c = useReportEditorController();
-  const { locale, t } = useLanguage();
+  const { locale } = useLanguage();
   const tocLabel = locale === "ko" ? "목차" : "Contents";
   const { report, doc, sections, material, pending, busy } = c;
   const chatEnd = useRef<HTMLDivElement>(null), dataButton = useRef<HTMLButtonElement>(null);
@@ -166,7 +166,7 @@ export default function ReportEditorPage() {
     <div className={styles.workspace} data-chat={c.chatOpen || undefined}>
     <section className={styles.canvas} aria-label="리포트">
     <header className={styles.header}>
-      <Link href="/admin/reports" className={styles.mobileBack} aria-label={t("analysisList.reports")}><Image src="/assets/design/folder/back.svg" alt="" width={24} height={24} /></Link>
+      <Link href="/admin/reports" className={styles.back} aria-label={locale === "ko" ? "AI 리포트 목록으로 돌아가기" : "Back to AI reports"}><Image src="/assets/design/folder/back.svg" alt="" width={24} height={24} /></Link>
       <button type="button" className={`${styles.iconButton} ${styles.desktopToc}`} aria-expanded={c.tocOpen} aria-controls="report-toc" aria-label={c.tocOpen ? "목차 닫기" : "목차 열기"} onClick={c.toggleToc}><List /></button>
       <ReportSwitcher reportId={report.id} materialId={report.materialId} title={doc?.title || report.title} />
       <div className={styles.actions}>

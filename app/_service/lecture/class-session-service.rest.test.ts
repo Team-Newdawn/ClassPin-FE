@@ -173,7 +173,11 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     await service.persistSession(session, "owner/source.pptx");
     assert.deepEqual(lectureSettings(), { status: "live", presentation_autoplay: true });
     const writes = service.rpcCalls.length;
-    await service.persistSession({ ...session, status: "before", presentationAutoplay: false }, "owner/source.pptx");
+    await service.persistSession({ ...session, status: "before", presentationAutoplay: false, showQuestionPins: false, showPresentationQr: false, allowQuestionReactions: false, allowEmojiReactions: false }, "owner/source.pptx");
+    const newMaterial = requests.at(-1)?.body;
+    assert.equal(newMaterial?.showPresentationQr, false);
+    assert.equal(newMaterial?.showQuestionPins, false);
+    assert.equal(newMaterial?.presentationInteractions, true);
     assert.equal(service.rpcCalls.length, writes, "new before materials must not write the same status again");
     await service.persistSession({ ...session, status: "before", presentationAutoplay: true }, "owner/source.pptx");
     assert.deepEqual(lectureSettings(), { presentation_autoplay: true });

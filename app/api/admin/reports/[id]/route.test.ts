@@ -127,3 +127,35 @@ test("a chat question is reserved first, refunded on failure, kept when stopped,
     claude.chat = realChat;
   }
 });
+
+test("report creation saves the selected sections and prompt and returns the new document", async () => {
+  const realFetch = globalThis.fetch;
+  Object.assign(process.env, env);
+  try {
+    fake([]);
+    const fallback = globalThis.fetch;
+    let inserted: Record<string, unknown> = {};
+    globalThis.fetch = async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/lecture_audience_records")) return Response.json([]);
+      if (url.includes("/rest/v1/instructor_reports") && init?.method === "POST") {
+        inserted = JSON.parse(String(init.body));
+        return Response.json({ ...inserted, id, messages: [] });
+      }
+      return fallback(input, init);
+    };
+    const { POST: create } = await import("../route.ts");
+    const submit = (parts: unknown) => create(new Request("http://local/api/admin/reports", {
+      method: "POST", headers: { Authorization: "Bearer owner" },
+      body: JSON.stringify({ materialId, metricsOnly: true, parts, request: "  간결하게 정리  " }),
+    }));
+    assert.equal((await submit([])).status, 400);
+    const response = await submit(["flow"]);
+    assert.equal(response.status, 202);
+    assert.deepEqual(inserted.parts, ["flow"]);
+    assert.equal(inserted.request, "간결하게 정리");
+    const view = await response.json();
+    assert.equal(view.id, id);
+    assert.deepEqual(view.document.sections.map((section: { title: string }) => section.title), ["슬라이드별 PIN 질문 흐름"]);
+  } finally { globalThis.fetch = realFetch; }
+});

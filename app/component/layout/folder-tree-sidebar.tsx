@@ -18,15 +18,18 @@ const NAV = [
   { href: "/admin/insights", icon: "analysis", label: "nav.insights" },
 ] as const;
 
-export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle }: {
+export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle, mobileNav = false }: {
   folders: ClassFolder[];
   open: boolean;
+  mobileNav?: boolean;
   activeFolderId?: string | null;
   onToggle: () => void;
 }) {
   const { t } = useLanguage();
   const { sessions } = useSessions();
   const pathname = usePathname();
+  const currentNav = /^\/admin\/(insights|reports)(\/|$)/.test(pathname) ? "/admin/insights"
+    : pathname.startsWith("/admin/folders/") ? "/admin/dashboard" : pathname;
   const [expanded, setExpanded] = useState(() => new Set(activeFolderId ? [activeFolderId] : []));
   const byFolder = useMemo(() => {
     const map = new Map<string | null, ClassSession[]>();
@@ -41,7 +44,7 @@ export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle }: {
     if (!next.delete(id)) next.add(id);
     return next;
   });
-  return <aside className={`${styles.root} ${open ? "" : styles.collapsed}`} aria-label={t("folders.myFolders")}>
+  return <aside className={`${styles.root} ${mobileNav ? styles.mobileNav : ""} ${open ? "" : styles.collapsed}`} aria-label={t("folders.myFolders")}>
     <div className={styles.brand}>
       <PinLogo href="/admin/dashboard" />
       <button type="button" onClick={onToggle} aria-expanded={open} aria-label={t(open ? "session.collapseFolders" : "session.expandFolders")}>
@@ -49,7 +52,7 @@ export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle }: {
       </button>
     </div>
     <nav className={styles.nav}>
-      {NAV.map(({ href, icon, label }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
+      {NAV.map(({ href, icon, label }) => <Link key={href} href={href} aria-current={currentNav === href ? "page" : undefined}>
         <Image src={`/assets/design/dashboard/${icon}.svg`} alt="" width={20} height={20} /><span className={styles.label}>{t(label)}</span>
       </Link>)}
     </nav>

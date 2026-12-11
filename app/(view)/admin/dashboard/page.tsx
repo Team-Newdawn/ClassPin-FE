@@ -40,7 +40,7 @@ export default function DashboardPage() {
 
   return (
     <main className={`${styles.root} folder-workspace folder-dashboard-shell ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
-      <FolderTreeSidebar folders={folders} open={sidebarOpen} onToggle={toggleSidebar} />
+      <FolderTreeSidebar mobileNav folders={folders} open={sidebarOpen} onToggle={toggleSidebar} />
 
       <div className="folder-dashboard-content">
         <header className={styles.mobileHeader}>

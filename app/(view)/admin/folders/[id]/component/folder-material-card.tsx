@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRef } from "react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { timeAgo } from "@/app/_model/core/i18n";
 import type { ClassSession } from "@/app/_model/core/types";
@@ -29,20 +30,36 @@ export function FolderMaterialCard({ session, view, pinned, moving, onPin, onMov
       <Image src={`/assets/design/dashboard/pin-${pinned ? "filled" : "outline"}.svg`} alt="" width={20} height={20} />
     </button>
   );
-  const menu = (
+  const sheet = useRef<HTMLDialogElement>(null);
+  function dismiss(trigger: HTMLElement) {
+    sheet.current?.close();
+    closeActionMenu(trigger);
+  }
+  const menuActions = <>
+    <button type="button" onClick={(event) => { dismiss(event.currentTarget); onMove(); }}><Image src="/assets/design/folder/move.svg" alt="" width={20} height={20} />{t("folders.moveTo")}</button>
+    <button type="button" aria-pressed={pinned} onClick={(event) => { dismiss(event.currentTarget); onPin(); }}><Image src="/assets/design/dashboard/pin-outline.svg" alt="" width={20} height={20} />{t(pinned ? "folders.unpin" : "folders.pin")}</button>
+    <hr />
+    <button type="button" className={styles.destructive} onClick={(event) => { dismiss(event.currentTarget); onDelete(); }}><Image src="/assets/design/folder/trash.svg" alt="" width={20} height={20} />{t("materials.delete")}</button>
+  </>;
+  const menu = (<>
     <ActionMenu name="material-card-actions" className={styles.menu} triggerClassName={styles.menuTrigger} panelClassName={styles.popover}
       label={t("materials.menu", { title: session.title })} disabled={moving} busy={moving} floating={view === "list"}>
-      <button type="button" onClick={(event) => { closeActionMenu(event.currentTarget); onMove(); }}><Image src="/assets/design/folder/move.svg" alt="" width={20} height={20} />{t("folders.moveTo")}</button>
-      <button type="button" aria-pressed={pinned} onClick={(event) => { closeActionMenu(event.currentTarget); onPin(); }}><Image src="/assets/design/dashboard/pin-outline.svg" alt="" width={20} height={20} />{t(pinned ? "folders.unpin" : "folders.pin")}</button>
-      <hr />
-      <button type="button" className={styles.destructive} onClick={(event) => { closeActionMenu(event.currentTarget); onDelete(); }}><Image src="/assets/design/folder/trash.svg" alt="" width={20} height={20} />{t("materials.delete")}</button>
+      {menuActions}
     </ActionMenu>
-  );
+    <button type="button" className={styles.sheetTrigger} aria-label={t("materials.menu", { title: session.title })} disabled={moving} aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
+      <Image src="/assets/design/folder/mobile-dots.svg" alt="" width={20} height={20} />
+    </button>
+    <dialog ref={sheet} className={styles.sheet} aria-label={t("materials.menu", { title: session.title })} onClick={(event) => {
+      if (event.target === event.currentTarget) sheet.current?.close();
+    }}>
+      <div className={styles.sheetBody}>{menuActions}</div>
+    </dialog>
+  </>);
   const live = session.status === "live";
   const playLabel = t(live ? "folders.openSlides" : "folders.startLive");
   const actions = (
     <div className={styles.controls}>
-      <Link className={styles.enter} href={prepareHref}>{t("materials.enterRoom")}</Link>
+      <Link className={styles.enter} href={prepareHref}><span className={styles.fullRoom}>{t("materials.enterRoom")}</span>{view === "list" && <span className={styles.shortRoom}>{t("materials.room")}</span>}</Link>
       <button type="button" className={styles.play} aria-label={playLabel} title={playLabel} onClick={onStart}><Image src="/assets/design/folder/play.svg" alt="" width={20} height={20} /></button>
     </div>
   );
@@ -53,8 +70,9 @@ export function FolderMaterialCard({ session, view, pinned, moving, onPin, onMov
         <Link className={styles.link} href={prepareHref} aria-label={t("folders.selectMaterial", { title: session.title })}>
           <span className={styles.thumb}>{session.slides[0] && <SlideCanvas slide={session.slides[0]} compact />}</span>
           <span className={styles.body}>
+            {view === "list" && pinned && <Image className={styles.listPin} src="/assets/design/dashboard/pin-filled.svg" alt={t("folders.pin")} width={14} height={14} />}
             <b className={styles.title} title={session.title}>{session.title}</b>
-            {view === "grid" && <span className={styles.stats}><span>{t("materials.stats", { slides: session.slides.length, questions: session.questions.length })}</span>{updated}</span>}
+            <span className={styles.stats}><span>{t("materials.stats", { slides: session.slides.length, questions: session.questions.length })}</span>{updated}</span>
           </span>
           {live && <span className={styles.live}><i aria-hidden="true" />{t("session.liveLabel")}</span>}
         </Link>

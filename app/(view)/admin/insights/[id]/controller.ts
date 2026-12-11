@@ -41,14 +41,13 @@ export function useLectureRecord(id: string) {
 /** DSH-030/031: PIN questions per slide, the scoreboard and the lecture length, shared with the end report. `topTopic` is the largest AI question type. */
 export function lectureOverview(session: ClassSession, record: LectureRecord | null, t: Translate, topTopic: { title: string; count: number } | null, detailed = false) {
   const questions = session.questions, slideCount = session.slides.length;
-  const perSlide = session.slides.map((_, index) => {
-    const on = questions.filter((question) => question.slideIndex === index);
-    return { questions: on.length, pins: on.filter(isPin).length };
-  });
+  const byReactions = [...questions].sort((a, b) => b.reactionCount - a.reactionCount);
+  const slideQuestions = session.slides.map((): ClassSession["questions"] => []);
+  for (const question of byReactions) slideQuestions[question.slideIndex]?.push(question);
+  const perSlide = slideQuestions.map(items => ({ questions: items.length, pins: items.filter(isPin).length, items }));
   const pins = questions.filter(isPin).length, reactions = questions.reduce((sum, question) => sum + question.reactionCount, 0);
   const pinnedSlides = perSlide.filter((row) => row.pins > 0).length;
   const ranked = perSlide.map((row, index) => ({ ...row, index })).filter((row) => row.questions > 0).sort((a, b) => b.questions - a.questions);
-  const byReactions = [...questions].sort((a, b) => b.reactionCount - a.reactionCount);
   const topQuestion = byReactions[0], cases = (count: number) => t("common.cases", { count });
   const board: [string, string, string][] = [
     [t(detailed ? "insight.detail.questionCount" : "insight.board.questions"), t("insight.boardTotal", { count: questions.length }), detailed ? "" : t("insight.empathy", { count: reactions })],
@@ -135,7 +134,7 @@ export function useInsightsController() {
   const pending = Boolean(total) && ended && !error && !failed, typesPending = pending && !topics, slidesPending = pending && !view?.slides;
   const slideNote = t(!ended ? "insight.analysisAfterEnd" : failed === "config" ? "insight.analysisNoConfig" : failed ? "insight.analysisFailed" : "insight.analysisNone");
   return {
-    ...shared, session, slideCount, summaries, perSlide, index, slide: session.slides[index],
+    ...shared, session, slideCount, summaries, perSlide, ranked, index, slide: session.slides[index],
     folderName: folders.find((folder) => folder.id === session.folderId)?.name ?? null,
     siblings: sessions.filter((item) => item.status === "ended" && !deletedIds.includes(item.id) && (item.folderId ?? "") === (session.folderId ?? "")).sort((a, b) => lectureDate(b).localeCompare(lectureDate(a))),
     date, minutes, board,

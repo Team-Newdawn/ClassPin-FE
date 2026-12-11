@@ -44,8 +44,8 @@ export default function FolderPage() {
   }
 
   return (
-    <main className={`${styles.root} folder-workspace folder-dashboard-shell ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
-      <FolderTreeSidebar folders={folders} open={sidebarOpen} activeFolderId={folderId} onToggle={toggleSidebar} />
+    <main data-view={view} className={`${styles.root} folder-workspace folder-dashboard-shell ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
+      <FolderTreeSidebar mobileNav={view === "list"} folders={folders} open={sidebarOpen} activeFolderId={folderId} onToggle={toggleSidebar} />
       <div className="folder-dashboard-content">
 
         <div className="admin-page">
@@ -56,7 +56,10 @@ export default function FolderPage() {
             <Link className={styles.back} href="/admin/dashboard" aria-label={t("folders.backDashboard")} title={t("folders.backDashboard")}><Image src="/assets/design/folder/back.svg" alt="" width={32} height={32} /></Link>
             <h1>{folder.name}</h1>
           </div>
-          <div className={styles.actions}>
+          <button className={styles.mobileUpload} type="button" aria-label={t("materials.upload")} onClick={requestUpload}>
+              <Image src="/assets/design/dashboard/mobile-upload.svg" alt="" width={24} height={24} />
+            </button>
+            <div className={styles.actions}>
             <AdminSearch className="folder-detail-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("materials.search")} />
             <button type="button" className={`${styles.pillButton} ${styles.upload}`} onClick={requestUpload}><Image src="/assets/design/dashboard/upload.svg" alt="" width={20} height={20} />{t("materials.upload")}</button>
           </div>
@@ -78,6 +81,7 @@ export default function FolderPage() {
             </div>
 
             <div>
+              <AdminSearch className={styles.mobileSearch} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("materials.search")} />
               {visibleSessions.length ? (
                 view === "list" ? (
                   <div className={styles.materialList}>
@@ -103,10 +107,10 @@ export default function FolderPage() {
         </div>
       </div>
 
-      {deleteTarget && <ConfirmDialog title={t("materials.deleteTitle", { title: deleteTarget.title })} confirm={{ label: t("common.delete"), saving: t("materials.deleting") }}
+      {deleteTarget && <ConfirmDialog className={styles.mobileConfirm} title={t("materials.deleteTitle", { title: deleteTarget.title })} confirm={{ label: t("common.delete"), saving: t("materials.deleting") }}
         saving={deletingSession} error={deleteError} onClose={closeDelete} onConfirm={() => void confirmDelete()} />}
       {moveTarget && <MaterialMoveDialog session={moveTarget} folders={folders} saving={movingId === moveTarget.id} error={moveError} onClose={closeMove} onMove={(nextFolderId) => void move(moveTarget.id, nextFolderId)} />}
-      {startTarget && <ConfirmDialog tone="primary" title={t("folders.startTitle")} description={t("folders.startDescription")} confirm={{ label: t("folders.startConfirm"), saving: t("folders.startingLive") }}
+      {startTarget && <ConfirmDialog className={styles.mobileConfirm} tone="primary" title={t("folders.startTitle")} description={t("folders.startDescription")} confirm={{ label: t("folders.startConfirm"), saving: t("folders.startingLive") }}
         saving={starting} error={startError} onClose={closeStart} onConfirm={() => void confirmStart()} />}
       {uploadOpen && <MaterialUploadDialog folderId={folderId} onClose={closeUpload} onUploaded={showToast} />}
       <Toast message={toast} />

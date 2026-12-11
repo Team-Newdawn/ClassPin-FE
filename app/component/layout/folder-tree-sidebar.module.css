@@ -41,3 +41,20 @@
   .root .nav a{justify-content:center;padding:0}.root .label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   .root .footer :global(.folder-tree-account){justify-content:center;padding:0;background:transparent}
 }
+
+@media (max-width: 600px) {
+  .root.mobileNav {
+    position: fixed; z-index: 6; inset: auto 20px calc(8px + env(safe-area-inset-bottom));
+    width: auto; height: 60px; padding: 5px; overflow: visible;
+    border: 1px solid var(--color-bg-surface); border-radius: 30px;
+    background: color-mix(in srgb, var(--color-bg-subtle) 75%, transparent);
+    backdrop-filter: blur(12px); box-shadow: var(--shadow-md);
+  }
+  .mobileNav > :not(nav) { display: none; }
+  .mobileNav .nav { display: flex; flex-direction: row; gap: 8px; }
+  .mobileNav .nav a { flex: 1; justify-content: center; height: 48px; border-radius: 24px; }
+  .root.mobileNav .nav a span { display: block; position: static; height: auto; width: auto; clip: auto; }
+  .mobileNav .nav a[aria-current="page"] { color: var(--color-brand); }
+  .mobileNav a[href="/admin/insights"][aria-current] img { width:24px; height:24px; content:url("/assets/design/dashboard/mobile-analysis-active.svg"); }
+  .mobileNav a[href="/admin/dashboard"]:not([aria-current]) img { content:url("/assets/design/dashboard/mobile-home-inactive.svg"); }
+}

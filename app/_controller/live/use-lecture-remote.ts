@@ -10,6 +10,7 @@ import {
   type LectureRemoteSettings,
   type LectureRemoteState
 } from "@/app/_service/lecture/class-session-service";
+import { useSessions } from "@/app/_controller/provider/session-store";
 
 // ponytail: 5초 폴링. 리모컨은 강의당 1대라 부하가 작다. 즉시 반영이 필요해지면 lectures Realtime 구독으로 바꾼다.
 const REMOTE_POLL_MS = 5000;
@@ -26,16 +27,20 @@ export function useLectureRemoteIssuer(sessionId: string) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { sessions } = useSessions();
+  const folderId = sessions.find((item) => item.id === sessionId)?.folderId;
+  // 리모컨은 폴더에 하나다. 같은 폴더의 어느 파일에서 발급했든 그 연결 상태를 보여 준다.
+  const lectureIds = folderId ? sessions.filter((item) => item.folderId === folderId).map((item) => item.id).join(",") : sessionId;
 
   useEffect(() => {
-    const refresh = () => getLectureRemoteHolder(sessionId).then(setHolder, (error) => {
+    const refresh = () => getLectureRemoteHolder(lectureIds.split(",")).then(setHolder, (error) => {
       console.error(`Remote status failed: ${errorMessage(error)}`, error);
       setFailed(true);
     });
     void refresh();
     const interval = window.setInterval(refresh, REMOTE_POLL_MS);
     return () => window.clearInterval(interval);
-  }, [sessionId]);
+  }, [lectureIds]);
 
   const url = token ? `${window.location.origin}/remote#${token}` : "";
   return {

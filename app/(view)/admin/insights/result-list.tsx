@@ -25,8 +25,8 @@ export function ResultList({ reports = false }: { reports?: boolean }) {
   const label = t(reports ? "analysisList.reports" : "analysisList.results");
   const base = reports ? "/admin/reports" : "/admin/insights";
 
-  return <main className={`${shell.shell} ${c.sidebarOpen ? "" : shell.collapsed}`}>
-    <FolderTreeSidebar folders={c.folders} open={c.sidebarOpen} onToggle={c.toggleSidebar} />
+  return <main className={`${shell.shell} ${styles.listShell} ${c.sidebarOpen ? "" : shell.collapsed}`}>
+    <FolderTreeSidebar mobileNav folders={c.folders} open={c.sidebarOpen} onToggle={c.toggleSidebar} />
     <div className={styles.root}>
       <header className={styles.header}>
         <div><h1>{t("nav.insights")}</h1><p>{t("analysisList.intro")}</p></div>
@@ -68,7 +68,8 @@ export function ResultList({ reports = false }: { reports?: boolean }) {
                   <td><Link className={styles.rowLink} href={href}>
                     <span className={`${styles.tag} ${reports ? styles.reportTag : ""}`}>{label}</span>
                     <span className={styles.thumb} aria-hidden="true">{row.slide && <SlideCanvas slide={row.slide} compact />}</span>
-                    <strong title={row.title}>{row.title}</strong>
+                    <strong title={row.title}>{pinned && <span className={styles.mobilePin}>{icon("analysis/pin", 16)}</span>}{row.title}</strong>
+                    <span className={styles.mobileMeta}>{row.questions ?? "—"} {t("common.question")}<time dateTime={row.createdAt}>{row.dateLabel}</time></span>
                   </Link></td>
                   <td><button type="button" className={styles.pin} aria-pressed={pinned} aria-label={`${row.title} ${pinLabel}`}
                     onClick={() => c.togglePin(row.id)}>{icon(`dashboard/pin-${pinned ? "filled" : "outline"}`, 24)}</button></td>

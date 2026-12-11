@@ -508,20 +508,12 @@ export async function submitQuestion(session: ClassSession, question: Question) 
   if (!user || !session.courseId) throw new Error("Supabase session is missing ownership context.");
   const slide = session.slides[question.slideIndex];
   if (!slide) throw new Error("질문을 남길 슬라이드를 찾지 못했습니다.");
-  const body = {
+  await restRequest(client, `/participant/lectures/${encodeURIComponent(session.id)}/questions`, "POST", {
     id: question.id, slideId: slide.id, x: question.x, y: question.y,
     category: question.category, marker: question.marker, text: question.text,
-  };
-  const post = (payload: object) => restRequest(client, `/participant/lectures/${encodeURIComponent(session.id)}/questions`, "POST", payload);
-  await (question.authorName
-    // ponytail: authorName을 모르는 백엔드는 모르는 필드를 400으로 거절한다. 그때는 질문을 잃지 않게 익명으로 한 번 더 보낸다.
-    // 백엔드가 authorName을 받게 되면(docs/ohpin-figma-ui-redesign.md "백엔드 전달 사항") 이 catch를 지운다.
-    ? post({ ...body, authorName: question.authorName }).catch((error) => {
-      if (error instanceof RestError && error.status === 400) return post(body);
-      throw error;
-    })
-    : post(body)
-  ).catch((error) => {
+    // 닉네임이 있을 때만 보낸다. 없으면 익명이다.
+    ...(question.authorName ? { authorName: question.authorName } : {}),
+  }).catch((error) => {
     throw error instanceof RestError && error.status === 429 ? new QuestionRateLimitError(error.message) : error;
   });
 }
@@ -608,12 +600,13 @@ export async function issueLectureRemote(sessionId: string) {
   return data as string;
 }
 
-export async function getLectureRemoteHolder(sessionId: string): Promise<LectureRemoteHolder> {
+/** 폴더에는 리모컨이 하나다. 폴더의 강의 id를 모두 넘기면 어느 파일에서 발급했든 그 상태를 돌려준다. */
+export async function getLectureRemoteHolder(lectureIds: string[]): Promise<LectureRemoteHolder> {
   const client = getSupabaseClient();
   if (!client) throw new Error("Supabase is not configured.");
-  const { data, error } = await client.from("lecture_remotes").select("holder_id").eq("lecture_id", sessionId).maybeSingle();
+  const { data, error } = await client.from("lecture_remotes").select("holder_id").in("lecture_id", lectureIds);
   if (error) throw error;
-  return !data ? "none" : data.holder_id ? "connected" : "waiting";
+  return !data.length ? "none" : data.some((remote) => remote.holder_id) ? "connected" : "waiting";
 }
 
 /** 링크를 처음 연 익명 세션이 리모컨을 차지한다. step 0은 차지와 상태 조회만 한다. */

@@ -52,8 +52,6 @@ export function LecturePreparation({ controller: c }: { controller: ReturnType<t
   if (!session || !slide) return null;
   const openPreview = (trigger: HTMLButtonElement) => { trigger.focus(); dialogTrigger.current = trigger; setPreviewOpen(true); };
   const qr = session.showPresentationQr && <span className={styles.qr} data-position={options.qrPosition} style={{ width: `min(${options.qrSize}px, 20%)` }} aria-label={t("session.qrPosition")}><Icon name="qr" size={50} /></span>;
-  const positionLabel = (position: QrPosition) => t(QR_POSITION_LABELS[position]);
-  const withQuestions = options.questionMode === "questions" || options.questionMode === "bubbles";
   const noteStatus = c.noteSavingSlideId === slide.id ? t("session.speakerNotesSaving") : c.noteDirty ? t("session.speakerNotesPending") : c.noteSavedSlideId === slide.id ? t("session.speakerNotesSaved") : t("session.speakerNotesAutosaveHint");
   return <div className={styles.root} aria-busy={c.lectureSaving}>
     <header className={styles.header}>
@@ -81,7 +79,21 @@ export function LecturePreparation({ controller: c }: { controller: ReturnType<t
           <textarea aria-labelledby="prepare-notes-title" value={c.noteDraft} maxLength={10000} placeholder={t("session.speakerNotesHint")} onChange={event => c.changeNoteDraft(event.target.value)} onBlur={c.saveNoteOnBlur} />
         </section>
       </main>
-      <aside className={styles.settings} aria-label={copy("강의 설정", "Lecture settings")}>
+      <LectureSettings controller={c} />
+    </div>
+    {previewOpen && <dialog aria-labelledby="prepare-dialog-title" className={styles.dialog} ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => { setPreviewOpen(false); requestAnimationFrame(() => dialogTrigger.current?.focus()); }} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}><header><h2 id="prepare-dialog-title">{copy("슬라이드쇼 미리보기", "Slideshow preview")}</h2><button type="button" autoFocus onClick={event => event.currentTarget.closest("dialog")?.close()}>{t("common.close")}</button></header>
+      <div className={`${styles.canvas} class-presentation-canvas`}><SlideCanvas slide={slide} questions={previewPins} showQuestionLabels={session.showQuestionLabels} onSelectCluster={() => undefined} />{qr}</div><p>{copy("현재 슬라이드의 슬라이드쇼 표시 미리보기입니다. PIN은 예시입니다.", "Preview of the current slide in the slideshow. PINs are examples.")}</p></dialog>}
+  </div>;
+}
+
+export function LectureSettings({ controller: c }: { controller: ReturnType<typeof useSessionAdminController> }) {
+  const { locale, t } = useLanguage();
+  const copy = (ko: string, en: string) => locale === "ko" ? ko : en;
+  const { session, presentationOptions: options } = c;
+  if (!session) return null;
+  const positionLabel = (position: QrPosition) => t(QR_POSITION_LABELS[position]);
+  const withQuestions = options.questionMode === "questions" || options.questionMode === "bubbles";
+  return <aside className={styles.settings} aria-label={copy("강의 설정", "Lecture settings")}>
         <section>
           <div className={styles.sectionHeading}><h2>{t("session.questionDisplay")}<span className={styles.required} aria-hidden="true">*</span></h2><p>{copy("청중이 보는 질문 유형을 설정할 수 있어요. 강의 중 언제든 변경할 수 있어요.", "Choose what the audience sees for questions. You can change this anytime during the lecture.")}</p></div>
           <div className={styles.segmented} role="group" aria-label={t("session.questionDisplay")}>
@@ -106,10 +118,7 @@ export function LecturePreparation({ controller: c }: { controller: ReturnType<t
           <div className={styles.settingRow}><span><b>{copy("이모지 반응", "Emoji reactions")}</b><small>{copy("강의 도중 이모지 버튼을 누를 수 있도록 해 청중의 빠른 반응을 파악할 수 있어요.", "Audience members can tap emoji buttons so you can read quick reactions.")}</small></span><Toggle checked={session.allowEmojiReactions} disabled={c.lectureSaving} label={copy("이모지 반응", "Emoji reactions")} onClick={() => c.toggleReactionAllowed("allowEmojiReactions")} /></div>
           <div className={styles.settingRow}><span><b>{copy("질문 핀 공개", "Show question PINs")}</b><small>{copy("청중끼리 서로의 질문 위치를 볼 수 있어요", "Audience members can see where others pinned questions.")}</small></span><Toggle checked={session.showQuestionPins} label={t("session.pinLive")} onClick={c.toggleQuestionPins} /></div>
         </section>
+        {!c.prepare && <section><div className={styles.settingRow}><b>{t("session.presentationAutoplay")}</b><Toggle checked={session.presentationAutoplay} disabled={c.lectureSaving} label={t("session.presentationAutoplay")} onClick={c.togglePresentationAutoplay} /></div></section>}
         <LectureType key={c.folder?.id ?? "unfiled"} folder={c.folder} />
-      </aside>
-    </div>
-    {previewOpen && <dialog aria-labelledby="prepare-dialog-title" className={styles.dialog} ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => { setPreviewOpen(false); requestAnimationFrame(() => dialogTrigger.current?.focus()); }} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}><header><h2 id="prepare-dialog-title">{copy("슬라이드쇼 미리보기", "Slideshow preview")}</h2><button type="button" autoFocus onClick={event => event.currentTarget.closest("dialog")?.close()}>{t("common.close")}</button></header>
-      <div className={`${styles.canvas} class-presentation-canvas`}><SlideCanvas slide={slide} questions={previewPins} showQuestionLabels={session.showQuestionLabels} onSelectCluster={() => undefined} />{qr}</div><p>{copy("현재 슬라이드의 슬라이드쇼 표시 미리보기입니다. PIN은 예시입니다.", "Preview of the current slide in the slideshow. PINs are examples.")}</p></dialog>}
-  </div>;
+      </aside>;
 }

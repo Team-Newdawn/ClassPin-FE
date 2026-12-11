@@ -66,6 +66,9 @@ code and use an anonymous Supabase session.
   `.env.production.local` holds the remote Supabase + remote backend
   (`npm run dev:remote`, or `build`/`start`). Next.js fills keys missing from the
   active file from `.env.local`, so keep both files complete (decided 2026-10-15).
+  Both modes run on the same browser origin, so key any stored Supabase session by project: the audience
+  (anonymous) session uses `audienceStorageKey` (`app/_infrastructure/supabase/audience-storage.ts`); a
+  fixed key sends one project's token to the other (`JwtSignerError`, PGRST301; fixed 2026-12-11).
   The local Supabase stack only replays FE migrations and lacks
   backend-only migrations (`before`/`pending`, lifecycle RPCs); ignore that drift and
   never treat `supabase:reset` as proof of production schema. Load tests and full
@@ -156,8 +159,8 @@ code and use an anonymous Supabase session.
 - The right question panel starts with an AI summary of the current slide's
   questions, shown only when that slide has questions. `POST /api/question-summary`
   calls Groq with the server-only `GROQ_API_KEY` and returns 503 without it.
-- Instructor reports (`/admin/reports/[id]`, made on `/admin/reports`, spec `docs/instructor-report-authoring.md`): one fixed,
-  detailed format per report (all dashboard content plus AI sections shaped by the instructor's optional prompt; several reports
+- Instructor reports (`/admin/reports/[id]`, made on `/admin/reports`, spec `docs/instructor-report-authoring.md`): one detailed
+  format per report (the instructor selects the included sections in the creation dialog and can add a prompt; existing reports include all four sections; several reports
   per material), drafted from the material's shared AI analysis, which the analysis dashboard reads too (spec §4.1; run on first use, not at lecture end). Reports are read-only (decided 2026-11-04): no canvas editing, and the
   AI chat only answers questions (5 per report; file attachment; with or without slide/question data). PDF/DOCX
   export the document as written (A4), PPTX/MD re-lay it out by code without AI. The analysis
@@ -180,9 +183,9 @@ code and use an anonymous Supabase session.
   lists its questions there. A round button opens the "PIN 남기기" sheet (Figma
   329:70886): an optional nickname (max 20 characters; blank means anonymous) and the
   question text. A one-second toast at the top confirms a submitted PIN. The nickname
-  is sent as `authorName` and read back as `author_name`; the backend stores it only
-  after the handover in `docs/ohpin-figma-ui-redesign.md` ships, and until then the
-  submit falls back to anonymous.
+  is sent as `authorName` (only when not blank) and read back as `author_name`; the
+  backend and DB store it since 2026-12-11 (`questions.author_name`), so there is no
+  anonymous fallback: a backend build older than that rejects a nickname submit with 400.
 - A right-panel question item only selects its slide, dims the slide, and highlights
   and enlarges its PIN in blue, expanding its cluster if needed. Only clicking a PIN opens the detail dialog; a PIN cluster opens
   a popover (AI summary + questions); a popover item enlarges and raises its PIN,
@@ -200,7 +203,9 @@ code and use an anonymous Supabase session.
 - The live/stop state must be visually and textually explicit. The filmstrip has a
   visible horizontal scrollbar, marks the active slide with a blue border, offers
   slide deletion from a per-thumbnail menu, and ArrowLeft/ArrowRight navigate
-  slides except while the user is editing text or another form control.
+  slides except while the user is editing text or another form control. A presentation
+  clicker is a keyboard that sends PageDown/PageUp (LRR-029): both screens accept them, and
+  on the presentation they also work while a list or PIN cluster is open.
 - Keep the player header at a stable minimum height while the question panel is
   resized; above the stacked breakpoint preserve at least 400px for the stage, and
   truncate the file title before allowing it to overlap the header actions.
@@ -210,8 +215,10 @@ code and use an anonymous Supabase session.
   `docs/lecture-roles-and-remote.md`) is issued only by the owner from the lecture
   management page. The first anonymous browser to open it holds it and others see
   "in use"; it moves `current_page` one step via `ohpin_remote_control` only while
-  LIVE. Reissuing or leaving LIVE revokes it. Never show its link on the projected
-  presentation.
+  LIVE. A remote issued from a file in a folder belongs to the folder (LRR-028, 2026-12-11):
+  it controls the folder's shown lecture, a folder has one remote, and it is released when
+  no file of the folder is LIVE. It never switches files. Reissuing revokes it. Never show
+  its link on the projected presentation.
 - Lecture state is per file (LRR-038, 2026-12-11): files in a folder share only the join code and the folder's shown
   lecture. Switching files never starts or ends a lecture, and each LIVE elapsed time counts from that lecture's own
   `started_at`; a folder may hold several LIVE files. The folder page shows a `LIVE` badge on every live file; its ▶

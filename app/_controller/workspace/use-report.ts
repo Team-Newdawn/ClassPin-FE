@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { reportApi, type ReportApiError } from "../../_service/report/report-api";
-import type { ReportView } from "../../_model/report/report";
+import type { ReportPart, ReportView } from "../../_model/report/report";
 
 const POLL_MS = 3000;
 // RPT-092: next step for the user, never internal or AI-provider detail.
@@ -38,7 +38,7 @@ export function useOpenReport() {
   const router = useRouter();
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   /** RPT-036: `form.request` is the instructor's prompt from /admin/reports. */
-  const open = async (materialId: string, form: { request?: string } = {}) => {
+  const open = async (materialId: string, form: { request?: string; parts?: readonly ReportPart[] } = {}) => {
     const create = (metricsOnly?: boolean) => json(reportRequest("/api/admin/reports", { method: "POST", body: JSON.stringify({ materialId, ...form, ...(metricsOnly ? { metricsOnly } : {}) }) }));
     setBusy(true); setError("");
     try {

@@ -1,0 +1,19 @@
+.root { width:min(440px,calc(100 * var(--vw) - 32px)); max-height:calc(100 * var(--dvh) - 32px); overflow:auto; border:0; border-radius:24px; padding:20px 24px 16px; color:var(--color-text-primary); background:var(--color-bg-surface); box-shadow:var(--shadow-md); }
+.root::backdrop { background:var(--color-overlay); }
+.root form { display:grid; gap:32px; }
+.root h2 { margin:0; display:flex; align-items:center; gap:8px; font-size:20px; }
+.root h2 span { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:var(--color-brand-subtle); }
+.root fieldset { min-width:0; border:0; padding:0; margin:0; display:grid; gap:14px; }
+.root legend,.prompt { font-size:16px; font-weight:600; }
+.root legend { padding:0; margin:0 0 12px; }
+.root legend b,.root p { color:var(--color-error); }
+.root fieldset label { display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; }
+.root input { width:20px; height:20px; margin:0; accent-color:var(--color-brand); }
+.prompt { display:grid; gap:8px; }
+.prompt textarea { min-height:96px; padding:12px; resize:vertical; border:1px solid var(--color-border); border-radius:8px; color:inherit; font:inherit; font-size:14px; font-weight:400; }
+.prompt textarea::placeholder { color:var(--color-text-tertiary); }
+.root footer { display:flex; gap:8px; }
+.root footer button { flex:1; min-height:44px; border:0; border-radius:99px; font-weight:600; background:var(--color-bg-subtle); color:var(--color-text-primary); }
+.root button[type=submit] { color:var(--color-text-inverse); background:var(--color-brand); }
+.root button:disabled { opacity:.55; }
+.root p { margin:0; }

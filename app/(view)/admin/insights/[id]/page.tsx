@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
 import { QuestionMeta } from "../../session/[id]/component/question-card";
+import { CreateReportDialog } from "./component/create-report-dialog";
 import { TopicPie } from "./component/topic-pie";
 import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { useLanguage } from "@/app/_controller/provider/language-context";
@@ -14,17 +15,26 @@ import { lectureWhen, PinFlow, ScoreBoard } from "./component/lecture-overview";
 import shell from "../shell.module.css";
 import styles from "./page.module.css";
 
+const mobileQuery = "(max-width: 600px)";
+function watchMobile(notify: () => void) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+
 export default function InsightsPage() {
+  const mobile = useSyncExternalStore(watchMobile, () => window.matchMedia(mobileQuery).matches, () => false);
   const c = useInsightsController();
   const router = useRouter();
   const { t, locale } = useLanguage();
+  const [creatingReport, setCreatingReport] = useState(false);
   const [closed, setClosed] = useState<ReadonlySet<Section>>(new Set());
-  const frame = (body: ReactNode) => <main className={`${shell.shell} ${c.sidebarOpen ? "" : shell.collapsed}`}>
-    <FolderTreeSidebar folders={c.folders} open={c.sidebarOpen} onToggle={c.toggleSidebar} />
+  const frame = (body: ReactNode) => <main className={`${shell.shell} ${styles.detailShell} ${c.sidebarOpen ? "" : shell.collapsed}`}>
+    <FolderTreeSidebar mobileNav folders={c.folders} open={c.sidebarOpen} onToggle={c.toggleSidebar} />
     <div className={`${shell.root} ${styles.content}`}>{c.error && <p className={`${shell.error}`} role="alert">{t("insight.loadError", { error: c.error })}</p>}{body}</div>
   </main>;
   if (!c.session) return frame(c.ready ? <p className={shell.empty}>{t("insight.notFound")}</p> : <p role="status" className={shell.empty}>{t("insight.loading")}</p>);
-  if (c.loading) return frame(<p role="status" className={shell.empty}>{t("insight.loading")}</p>);
+  if (c.loading && !mobile) return frame(<p role="status" className={shell.empty}>{t("insight.loading")}</p>);
 
   const { session } = c;
   /** DSH-046: the AI result is on its way; shimmering lines (bars for question types) under one spoken status line. */
@@ -36,8 +46,6 @@ export default function InsightsPage() {
   const questions = (items: typeof session.questions) => <ul className={styles.slideQuestions}>
     {items.map((question) => <li key={question.id}><QuestionMeta question={question} /><p>{question.text}</p></li>)}
   </ul>;
-  // DSH-041: the report home opens with this material preselected (RPT-012).
-  const reportHref = session.materialId ? `/admin/reports?material=${session.materialId}` : "/admin/reports";
   const card = (id: Section, title: string, sub: string, body: ReactNode) => <section className={styles.card} aria-labelledby={`${id}-title`}>
     <div className={styles.cardHead}>
       {/* DSH-045: every section folds from its title; open by default, not remembered. */}
@@ -65,9 +73,30 @@ export default function InsightsPage() {
         </div>
         <p className={styles.meta}>{[lectureWhen(c.date, locale), c.minutes !== null && t("insight.minutes", { count: c.minutes })].filter(Boolean).join(" · ")}</p>
       </div>
-      <Link className={styles.report} href={reportHref}><Image src="/assets/design/analysis-detail/report.svg" alt="" width={17} height={17} />{t("insight.createReport")}</Link>
+      <button type="button" className={styles.report} disabled={!session.materialId} onClick={() => setCreatingReport(true)}><Image src="/assets/design/analysis-detail/report.svg" alt="" width={17} height={17} />{t("insight.createReport")}</button>
+      {creatingReport && session.materialId && <CreateReportDialog materialId={session.materialId} onClose={() => setCreatingReport(false)} />}
     </header>
 
+    {mobile ? <section className={styles.mobileAnalysis} aria-label={t("insight.detail.overview")}>
+      <dl className={styles.mobileTotals}>
+        <div><dt>{t("insight.mobile.totalQuestions")}</dt><dd>{session.questions.length}</dd></div>
+        <div><dt>{t("insight.mobile.mostQuestionsSlide")}</dt><dd>{c.ranked.length ? `P.${c.ranked[0].index + 1}` : t("insight.none")}</dd></div>
+      </dl>
+      <h2>{t("insight.mobile.questionsBySlide")}</h2>
+      <div className={styles.mobileRows}>
+        {c.ranked.map(({ index, items }) => <details key={session.slides[index].id} className={styles.mobileRow}>
+          <summary>
+            <span className={styles.mini} aria-hidden="true"><SlideCanvas slide={session.slides[index]} compact showPins={false} /></span>
+            <strong>{t("common.slideNumber", { number: index + 1 })}</strong>
+            <span className={styles.mobileCount}>{t("common.cases", { count: items.length })}</span>
+            <Image src="/assets/design/analysis-detail/disclosure.svg" width={16} height={16} alt="" />
+          </summary>
+          {questions(items)}
+        </details>)}
+        {!c.ranked.length && <p className={styles.empty}>{t(session.questions.length ? "insight.noSlides" : "insight.noQuestions")}</p>}
+      </div>
+      <p className={styles.mobileHint}>{t("insight.mobile.desktopHint")}</p>
+    </section> : <>
     {card("overview", t("insight.detail.overview"), t("insight.detail.overviewHelp"), <ScoreBoard board={c.board} />)}
 
     {card("flow", t("insight.detail.flow"), t("insight.detail.flowHelp"), <PinFlow perSlide={c.perSlide} />)}
@@ -123,5 +152,6 @@ export default function InsightsPage() {
         </div>
       </div>}
     </div>)}
+    </>}
   </>);
 }

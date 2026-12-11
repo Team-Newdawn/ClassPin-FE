@@ -17,6 +17,17 @@ export const CHAT_FILE_MAX_BYTES = 10 * 1024 * 1024, CHAT_IMAGE_MAX_BYTES = 5 * 
 export const CHAT_FILE_ACCEPT = ".pdf,.png,.jpg,.jpeg,.txt,.md,.csv,application/pdf,image/png,image/jpeg,text/plain,text/markdown,text/csv";
 export type ReportStatus = "drafting" | "failed" | "ready";
 /** RPT-036: the instructor's own instructions for the AI-written sections (the report's one format is fixed, RPT-031). */
+export const REPORT_PARTS = ["overview", "flow", "slides", "questions"] as const;
+export type ReportPart = typeof REPORT_PARTS[number];
+
+/** Older clients omit the selection and retain the full report. */
+export function reportParts(value: unknown): ReportPart[] | null {
+  if (value === undefined) return [...REPORT_PARTS];
+  if (!Array.isArray(value) || !value.length || value.length > REPORT_PARTS.length) return null;
+  const selected = REPORT_PARTS.filter((part) => value.includes(part));
+  return selected.length === value.length ? selected : null;
+}
+
 export const REPORT_REQUEST_MAX = 500;
 /** "방금 수정됨", "n분 전", "n시간 전", "어제", or the date, in Korean time (RPT-011 list). */
 export function reportAge(iso: string, now = Date.now()) {
@@ -29,7 +40,7 @@ export function reportAge(iso: string, now = Date.now()) {
 }
 
 export type ReportView = {
-  id: string; materialId: string; /** Lecture title and source file name captured when the report was created. */ title: string; fileName: string; status: ReportStatus; error: string | null; createdAt: string; updatedAt: string;
+  id: string; materialId: string; parts?: readonly ReportPart[]; /** Lecture title and source file name captured when the report was created. */ title: string; fileName: string; status: ReportStatus; error: string | null; createdAt: string; updatedAt: string;
   document: ReportDocument | null; messages: ReportMessage[]; questionsLeft: number;
   /** RPT-032: only `GET` of a running draft fills it; the preview is read-only and never saved. */ progress?: DraftProgress | null;
 };
@@ -86,7 +97,7 @@ const kst = new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeStyle: "sh
  * (DSH-030) → one section per question type (DSH-035) → one section per slide (DSH-033, with every PIN question).
  * `analysis` null means "수치만으로 시작": the code-built parts only, slides limited to those with questions.
  */
-export function draftReport(input: { title: string; metrics: ReportMetrics; analysis: InsightReportBody | null; questions: readonly DraftQuestion[]; lecture?: ReportLecture }): ReportDocument {
+export function draftReport(input: { title: string; metrics: ReportMetrics; analysis: InsightReportBody | null; questions: readonly DraftQuestion[]; lecture?: ReportLecture; parts?: readonly ReportPart[] }): ReportDocument {
   const m = input.metrics, body = input.analysis, none = "기록 없음", started = Date.parse(input.lecture?.startedAt ?? "");
   const pages = Array.from({ length: m.slides }, (_, index) => index + 1);
   const pins = pages.map((page) => input.questions.filter((q) => q.page === page && q.pinned).length);
@@ -94,25 +105,27 @@ export function draftReport(input: { title: string; metrics: ReportMetrics; anal
   const topSlide = asked.indexOf(Math.max(0, ...asked)), pinned = pins.filter(Boolean).length;
   const byId = new Map((body?.questions ?? []).map((q) => [q.id, q]));
   const groups = [...body?.groups ?? []].sort((a, b) => b.questionIds.length - a.questionIds.length);
-  const sections = [section("개요", [
+  const parts = input.parts ?? REPORT_PARTS;
+  const sections: ReportSection[] = [];
+  if (parts.includes("overview")) sections.push(section("개요", [
     [`- 강의명: ${input.lecture?.title ?? none}`, `- 일시: ${Number.isFinite(started) ? kst.format(started) : none}`,
       `- 진행 시간: ${m.durationMinutes === null ? none : `${m.durationMinutes}분`}`, `- 대상·목적: ${input.lecture ? input.lecture.folder ?? "미분류" : none}`].join("\n"),
     table(["항목", "값"], [["질문", `${m.questions}건 · 공감 ${m.reactions}`], ["최다 슬라이드", asked[topSlide] ? `P.${topSlide + 1} · ${asked[topSlide]}건` : "없음"],
       ["핀 찍힌 슬라이드", `${pinned} / ${m.slides} · 핀 ${m.pins}개`], ["최다 주제", groups[0] ? `${groups[0].title} · ${groups[0].questionIds.length}건` : "없음"]]),
-  ])];
+  ]));
   sections.push(...(body?.sections ?? []).map((item) => section(item.title, [item.text])));
   // RPT-037 (2026-11-04): the two graph sections carry no sentence; the graph is the content.
-  sections.push({ ...section("슬라이드별 PIN 질문 흐름", []),
+  if (parts.includes("flow")) sections.push({ ...section("슬라이드별 PIN 질문 흐름", []),
     chart: { kind: "line", points: pins.map((value, index) => ({ label: `P.${index + 1}`, value })) } });
-  if (groups.length) sections.push({ ...section("질문 유형", []),
+  if (parts.includes("questions") && groups.length) sections.push({ ...section("질문 유형", []),
     chart: { kind: "bar", points: groups.map((group) => ({ label: group.title, value: group.questionIds.length })) } });
-  for (const group of groups) {
+  for (const group of parts.includes("questions") ? groups : []) {
     const own = group.questionIds.flatMap((id) => byId.get(id) ?? []);
     const spread = [...new Set(own.map((q) => q.page))].sort((a, b) => a - b).map((page) => `P.${page} (${own.filter((q) => q.page === page).length})`).join(" · ");
     sections.push(section(`질문 유형: ${group.title}`, [group.summary, `- 질문 ${own.length}건 (${m.questions ? Math.round((own.length / m.questions) * 100) : 0}%)\n- 나온 슬라이드: ${spread || "없음"}`,
       own.length ? `대표 질문\n${questionLines(own).slice(0, 5).join("\n")}` : ""]));
   }
-  for (const page of pages) {
+  for (const page of parts.includes("slides") ? pages : []) {
     const slide = body?.slides.find((item) => item.page === page), own = input.questions.filter((q) => q.page === page);
     if (!slide && !own.length) continue;
     sections.push(section(`슬라이드 ${page}${slide?.topic ? ` · ${slide.topic}` : ""}`, [

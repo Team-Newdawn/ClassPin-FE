@@ -5,7 +5,7 @@ import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useSessions } from "@/app/_controller/provider/session-store";
 
 import { summarizeFolders, type FolderSummary } from "@/app/_model/material/stats";
-import { normalizeClassFolderColorIndex, CLASS_FOLDER_DEFAULT_PURPOSE, CLASS_UNFILED_COLOR_INDEX, type ClassFolder } from "@/app/_model/core/types";
+import { CLASS_FOLDER_DEFAULT_PURPOSE, CLASS_UNFILED_COLOR_INDEX, type ClassFolder } from "@/app/_model/core/types";
 
 import { useAuth } from "@/app/_controller/provider/auth-context";
 import { useBrowserPreferences } from "@/app/_controller/workspace/use-browser-preferences";
@@ -37,7 +37,7 @@ export function useDashboardController() {
   }), [folders, sessions, t]);
   const visibleSummaries = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
-    return summaries.map((folder) => ({ ...folder, colorIndex: normalizeClassFolderColorIndex(folderPreferences[folder.id]?.colorIndex ?? folder.colorIndex) })).filter((folder) => folder.name.toLocaleLowerCase().includes(needle)).sort((a, b) => Number(folderPreferences[b.id]?.pinned === true) - Number(folderPreferences[a.id]?.pinned === true) || (sort === "name" ? a.name.localeCompare(b.name) : (Date.parse(b.updatedAt ?? "") || 0) - (Date.parse(a.updatedAt ?? "") || 0)));
+    return summaries.filter((folder) => folder.name.toLocaleLowerCase().includes(needle)).sort((a, b) => Number(folderPreferences[b.id]?.pinned === true) - Number(folderPreferences[a.id]?.pinned === true) || (sort === "name" ? a.name.localeCompare(b.name) : (Date.parse(b.updatedAt ?? "") || 0) - (Date.parse(a.updatedAt ?? "") || 0)));
   }, [query, sort, summaries, folderPreferences]);
 
 

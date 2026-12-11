@@ -91,8 +91,6 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     else if (url.endsWith("/join/BEFORE1")) return new Response(null, { status: 204 });
     else if (url.endsWith("/join/ENDED1") || url.endsWith("/participant/lectures/ended/state")) return Response.json({ error: "Gone" }, { status: 410 });
     else if (url.endsWith("/join/NONE01")) return Response.json({ error: "Not found" }, { status: 404 });
-    // authorName을 아직 모르는 백엔드: 모르는 필드를 400으로 거절한다.
-    else if (method === "POST" && url.endsWith("/participant/lectures/lecture/questions") && init?.body && "authorName" in JSON.parse(String(init.body))) return Response.json({ error: "Bad request" }, { status: 400 });
     else if (url.endsWith("/join/PIN123") || url.endsWith("/participant/lectures/lecture") || url.endsWith("/state")) response = lecture;
     else if (url.endsWith("/questions") && method === "GET") response = [];
     else if (url.endsWith("/courses/course")) response = { deleted: true, cleanupPending: true };
@@ -154,10 +152,11 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     const question = { id: "question", sessionId: "lecture", slideIndex: 0, x: 0.4, y: 0.6, anchorKind: "point" as const, category: "concept" as const, marker: "pin" as const, text: "Why?", status: "unanswered" as const, isMine: true, reactionCount: 0, reactedByMe: false, createdAt: "2026-09-28" };
     await service.submitQuestion(session, question);
     assert.deepEqual(requests.at(-1)?.body, { id: "question", slideId: "slide", x: 0.4, y: 0.6, category: "concept", marker: "pin", text: "Why?" });
-    // 닉네임이 있으면 authorName을 보내고, 400이면 질문을 잃지 않게 authorName 없이 한 번 더 보낸다.
+    // 닉네임이 있을 때만 authorName을 보낸다. 한 번만 보낸다.
+    const beforeNickname = requests.length;
     await service.submitQuestion(session, { ...question, authorName: "민찬" });
-    assert.equal(requests.at(-2)?.body.authorName, "민찬");
-    assert.deepEqual(requests.at(-1)?.body, { id: "question", slideId: "slide", x: 0.4, y: 0.6, category: "concept", marker: "pin", text: "Why?" });
+    assert.deepEqual(requests.at(-1)?.body, { id: "question", slideId: "slide", x: 0.4, y: 0.6, category: "concept", marker: "pin", text: "Why?", authorName: "민찬" });
+    assert.equal(requests.length, beforeNickname + 1);
     const count = requests.length;
     await assert.rejects(service.submitQuestion(session, { ...question, anchorKind: "box" }), /point anchor/);
     assert.equal(requests.length, count);

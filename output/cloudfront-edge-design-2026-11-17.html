@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오핀(OhPin) 앞단을 CloudFront(서울)로 옮기는 설계 · 2026-11-17</title>
+<style>
+  :root{--ink:#1f2328;--ink2:#57606a;--muted:#8c959f;--line:#d0d7de;--bg:#ffffff;--bg2:#f6f8fa;
+        --good:#1a7f37;--warn:#9a6700;--bad:#cf222e;--good-bg:#dafbe1;--warn-bg:#fff8c5;--bad-bg:#ffebe9;--bar:#2f6fdb}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;font-size:16px}
+  main{max-width:900px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:30px;margin:0 0 6px}
+  h2{font-size:22px;margin:48px 0 12px;padding-top:12px;border-top:2px solid var(--line)}
+  h3{font-size:17px;margin:24px 0 8px}
+  p{margin:8px 0}
+  .sub{color:var(--ink2);margin-bottom:24px}
+  .box{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0;background:var(--bg2)}
+  .kid{border-left:4px solid var(--bar);background:#eef4ff;padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0}
+  .kid b{color:var(--bar)}
+  .alert{border-left:4px solid var(--bad);background:var(--bad-bg);padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:2px 10px;border-radius:999px;font-size:14px;white-space:nowrap}
+  .good{background:var(--good-bg);color:var(--good)} .warn{background:var(--warn-bg);color:var(--warn)} .bad{background:var(--bad-bg);color:var(--bad)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:var(--bg2);font-weight:700}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+  .tile .v{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .tile .l{color:var(--ink2);font-size:13px;margin-top:4px}
+  ol li,ul li{margin:6px 0}
+  code{background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:13.5px}
+  pre{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:13.5px}
+  pre code{border:0;padding:0;background:none}
+  .ev{color:var(--muted);font-size:13px}
+  svg{max-width:100%;height:auto}
+  svg text{font-family:inherit}
+  footer{margin-top:48px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>오핀 앞단을 CloudFront(서울)로 옮기는 설계</h1>
+<p class="sub">
+  상태: <span class="badge warn">초안 · 승인 대기</span> · 작성일 2026-11-17 ·
+  대상 <code>ohpin.newdawn.co.kr</code><br>
+  근거: <code>docs/frontend-performance-audit.md</code>(LAX 경유 측정), <code>docs/infra-capacity-analysis.md</code>(현재 구조), 2026-11-16 AWS 읽기 전용 분석.
+  같은 내용의 Markdown 원본: <code>docs/cloudfront-edge-design.md</code>.
+</p>
+
+<div class="kid">
+  <b>쉽게 말하면:</b> 지금은 한국 사용자가 오핀에 들어올 때 미국 로스앤젤레스(LAX)를 거쳐 돌아옵니다.
+  서울에서 서울로 가는데 미국을 들렀다 오는 셈입니다. 이 설계는 서울 입구(CloudFront 서울)로 바로 들어오게 바꿉니다.
+</div>
+
+<!-- ================================================================ -->
+<h2>1. 목적</h2>
+
+<div class="tiles">
+  <div class="tile"><div class="v" style="color:var(--bad)">330ms</div><div class="l">지금 왕복 시간 (LAX 경유)</div></div>
+  <div class="tile"><div class="v" style="color:var(--good)">15ms</div><div class="l">서울(ICN) 왕복 시간</div></div>
+  <div class="tile"><div class="v" style="color:var(--bad)">2.3~7.7초</div><div class="l">지금 230KB 슬라이드 이미지</div></div>
+  <div class="tile"><div class="v" style="color:var(--good)">약 0.1초</div><div class="l">서울 경유 230KB 이미지</div></div>
+</div>
+
+<ol>
+  <li>한국 사용자가 <code>ohpin.newdawn.co.kr</code>에 서울 가까운 곳으로 들어오게 합니다.</li>
+  <li>지금은 Cloudflare 무료 플랜이 한국 사용자를 미국 LAX로 보냅니다.</li>
+  <li>코드와 백엔드는 바꾸지 않습니다. 앞단 경로만 바꿉니다.</li>
+</ol>
+
+<h3>성공 기준</h3>
+<table>
+  <tr><th>항목</th><th>기준</th></tr>
+  <tr><td>접속 지점</td><td>한국에서 응답 헤더 <code>x-amz-cf-pop</code>이 <code>ICN</code>으로 시작합니다</td></tr>
+  <tr><td>슬라이드 이미지 230KB</td><td>첫 다운로드 0.5초 이하 (지금 2.3초 이상)</td></tr>
+  <tr><td><code>/login</code> 첫 바이트(TTFB)</td><td>지금(430~530ms)보다 짧습니다</td></tr>
+  <tr><td>기능</td><td>로그인, 폴더, 플레이어, 참여 페이지, 업로드, 보고서가 지금처럼 동작합니다</td></tr>
+  <tr><td>되돌리기</td><td>문제가 생기면 5분 안에 지금 구조로 돌아갑니다</td></tr>
+</table>
+<div class="kid"><b>TTFB란?</b> 요청을 보낸 뒤 서버의 첫 글자가 도착할 때까지 걸린 시간입니다. 짧을수록 화면이 빨리 뜨기 시작합니다.</div>
+
+<!-- ================================================================ -->
+<h2>2. 범위</h2>
+<table>
+  <tr><th style="width:22%">구분</th><th>내용</th></tr>
+  <tr><td><span class="badge warn">바꾸는 것</span></td><td><code>ohpin.newdawn.co.kr</code> 하나</td></tr>
+  <tr><td><span class="badge good">그대로</span></td><td>
+    <ul>
+      <li><code>ohpinbe.newdawn.co.kr</code>(백엔드 주소). 지금처럼 Cloudflare를 지납니다.</li>
+      <li>DNS 관리 회사. 지금처럼 Cloudflare가 DNS를 맡습니다. 도메인 등록은 가비아 그대로입니다.</li>
+      <li>Supabase. 브라우저가 Supabase(인증, Realtime, 업로드)를 직접 부르는 길은 그대로입니다.</li>
+      <li>nginx, 컨테이너, 코드, 배포 workflow.</li>
+    </ul>
+  </td></tr>
+  <tr><td><span class="badge">따로 함</span></td><td>FE→BE 내부 연결(<code>REST_API_URL=http://ohpin-be:8080</code>). 백엔드 설정을 먼저 바꿔야 해서 이 설계에 넣지 않습니다(<code>infra-capacity-analysis.md</code> 7장).</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2>3. 지금 구조와 바꾼 뒤 구조</h2>
+
+<svg viewBox="0 0 860 330" role="img" aria-label="지금은 브라우저가 Cloudflare LAX를 거쳐 EC2로 갑니다. 바꾼 뒤에는 CloudFront ICN을 거쳐 EC2로 갑니다. 백엔드 호출 경로는 그대로입니다.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+  </defs>
+  <style>
+    .n{fill:#fff;stroke:#d0d7de;stroke-width:1.5}
+    .t{font-size:14px;fill:#1f2328;text-anchor:middle}
+    .s{font-size:12px;fill:#57606a;text-anchor:middle}
+    .h{font-size:15px;font-weight:700;fill:#1f2328}
+    .l{stroke:#57606a;stroke-width:1.6;fill:none}
+  </style>
+  <text class="h" x="10" y="22">지금</text>
+  <rect class="n" x="10" y="40" width="130" height="54" rx="10"/><text class="t" x="75" y="64">브라우저</text><text class="s" x="75" y="82">한국</text>
+  <rect x="200" y="40" width="170" height="54" rx="10" fill="#ffebe9" stroke="#cf222e" stroke-width="1.5"/><text class="t" x="285" y="64">Cloudflare</text><text class="s" x="285" y="82" style="fill:#cf222e">LAX (미국) · 330ms</text>
+  <rect class="n" x="430" y="40" width="170" height="54" rx="10"/><text class="t" x="515" y="64">EC2 nginx :443</text><text class="s" x="515" y="82">서울</text>
+  <rect class="n" x="660" y="40" width="190" height="54" rx="10"/><text class="t" x="755" y="64">ohpin-fe :3002</text><text class="s" x="755" y="82">ohpin-be :8082</text>
+  <path class="l" d="M140,67 H198" marker-end="url(#a)"/><path class="l" d="M370,67 H428" marker-end="url(#a)"/><path class="l" d="M600,67 H658" marker-end="url(#a)"/>
+
+  <text class="h" x="10" y="150">바꾼 뒤</text>
+  <rect class="n" x="10" y="168" width="130" height="54" rx="10"/><text class="t" x="75" y="192">브라우저</text><text class="s" x="75" y="210">한국</text>
+  <rect x="200" y="168" width="170" height="54" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/><text class="t" x="285" y="192">CloudFront</text><text class="s" x="285" y="210" style="fill:#1a7f37">ICN (서울) · 15ms</text>
+  <rect class="n" x="430" y="168" width="170" height="54" rx="10"/><text class="t" x="515" y="192">EC2 nginx :443</text><text class="s" x="515" y="210">서울</text>
+  <rect class="n" x="660" y="168" width="190" height="54" rx="10"/><text class="t" x="755" y="192">ohpin-fe :3002</text><text class="s" x="755" y="210">FE만</text>
+  <path class="l" d="M140,195 H198" marker-end="url(#a)"/><path class="l" d="M370,195 H428" marker-end="url(#a)"/><path class="l" d="M600,195 H658" marker-end="url(#a)"/>
+
+  <text class="h" x="10" y="270">백엔드 호출 (그대로)</text>
+  <text class="s" x="10" y="300" style="text-anchor:start;font-size:13px">ohpin-fe  ─▶  Cloudflare  ─▶  EC2 nginx  ─▶  ohpin-be      브라우저는 백엔드를 직접 부르지 않습니다.</text>
+</svg>
+
+<!-- ================================================================ -->
+<h2>4. 결정 (D1~D9)</h2>
+
+<h3>D1. DNS는 Cloudflare에 둡니다</h3>
+<ul>
+  <li><code>ohpin</code> 레코드만 바꿉니다. 주황 구름(Cloudflare 경유) <code>A 3.37.50.52</code>를 회색 구름(DNS만) <code>CNAME dxxxx.cloudfront.net</code>으로 바꿉니다.</li>
+  <li>이유: 네임서버를 옮기지 않아도 됩니다. 다른 레코드(<code>ohpinbe</code>, 메일 등)는 그대로입니다.</li>
+</ul>
+<div class="kid"><b>주황 구름과 회색 구름:</b> Cloudflare DNS 화면의 구름 아이콘입니다. 주황이면 요청이 Cloudflare를 지나갑니다. 회색이면 Cloudflare는 주소만 알려 주고, 요청은 지나가지 않습니다.</div>
+
+<h3>D2. 인증서는 ACM(us-east-1)에서 받습니다</h3>
+<ul>
+  <li>CloudFront는 us-east-1(버지니아) 리전의 인증서만 쓸 수 있습니다.</li>
+  <li>검증은 DNS 방식입니다. ACM이 준 CNAME 하나를 Cloudflare에 회색 구름으로 추가합니다.</li>
+  <li>비용은 없습니다. 자동으로 갱신됩니다. 검증 CNAME은 갱신에 필요하므로 지우지 않습니다.</li>
+</ul>
+
+<h3>D3. 출발지(origin)는 EC2 공개 DNS, HTTPS만 씁니다</h3>
+<ul>
+  <li>출발지 주소: <code>ec2-3-37-50-52.ap-northeast-2.compute.amazonaws.com</code>, 포트 443, TLS 1.2.</li>
+  <li>브라우저가 보낸 <code>Host</code>(<code>ohpin.newdawn.co.kr</code>)를 그대로 넘깁니다. 이유는 두 가지입니다.
+    <ol>
+      <li>nginx가 <code>Host</code>를 보고 FE로 보낼지 BE로 보낼지 정합니다.</li>
+      <li>CloudFront는 넘긴 <code>Host</code>와 서버 인증서 이름이 맞는지 확인합니다.</li>
+    </ol>
+  </li>
+  <li>서버와 HTTP(암호화 없음)로 통신하지 않습니다. 로그인 토큰이 암호화 없이 오가기 때문입니다.</li>
+</ul>
+<div class="kid"><b>출발지(origin)란?</b> CloudFront가 진짜 내용을 가지러 가는 서버입니다. 여기서는 우리 EC2 서버입니다.</div>
+
+<h3>D4. 기본 규칙: 캐시하지 않고 모두 넘깁니다</h3>
+<ul>
+  <li>캐시 정책: <code>CachingDisabled</code> (<code>4135ea2d-6df8-44a3-9df3-4b5a84be39ad</code>).</li>
+  <li>출발지 요청 정책: <code>Managed-AllViewer</code> (<code>216adef6-5c7f-47e4-b989-5492eafa07d3</code>). 헤더, 쿠키, 쿼리를 모두 넘깁니다. <code>Authorization</code>, <code>Range</code>, Next.js <code>RSC</code> 헤더도 넘어갑니다.</li>
+  <li>허용 메서드: GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE.</li>
+  <li>HTTP로 오면 HTTPS로 보냅니다. HTTP/2, HTTP/3, IPv6를 켭니다.</li>
+  <li>이유: 페이지와 API는 사람마다 결과가 다릅니다. <code>/api/pdf</code>, <code>/api/pdf/page</code>는 요청마다 권한(RLS)을 확인해야 하고, 브라우저 캐시를 쓰지 않는 약속이 있습니다(AGENTS.md). 캐시하지 않으면 이 약속이 그대로 지켜집니다.</li>
+</ul>
+<div class="kid"><b>캐시란?</b> 한 번 받은 내용을 가까운 곳에 복사해 두는 것입니다. 다음 사람은 복사본을 받으므로 빠릅니다. 하지만 사람마다 달라야 하는 내용(내 강의, 내 권한)을 복사하면 안 됩니다.</div>
+
+<h3>D5. <code>/_next/static/*</code>만 캐시합니다</h3>
+<ul>
+  <li>캐시 정책: <code>CachingOptimized</code> (<code>658327ea-f89d-4fab-a63d-7e88639e58f6</code>). 출발지 요청 정책: <code>Managed-AllViewer</code>.
+    <ul><li><code>Host</code>를 넘겨야 nginx가 FE로 보냅니다. 출발지 요청 정책 값은 캐시 키에 들어가지 않습니다.</li></ul>
+  </li>
+  <li>메서드: GET, HEAD. 압축 켬.</li>
+  <li>이유: 이 파일들은 이름에 해시가 들어 있습니다. 배포가 바뀌면 이름도 바뀝니다. 그래서 오래 캐시해도 안전합니다.</li>
+  <li><code>/_next/image</code>는 캐시하지 않습니다(기본 규칙). <code>CachingOptimized</code>는 쿼리를 캐시 키에서 빼서, 다른 이미지가 같은 캐시를 쓰게 됩니다. 필요하면 측정 뒤에 쿼리를 넣은 정책을 따로 만듭니다.</li>
+</ul>
+
+<h3>D6. 응답 대기 시간은 120초, 연결 유지 60초</h3>
+<ul>
+  <li><code>OriginReadTimeout</code> 120초(최대값). 패킷 사이 간격에도 적용됩니다.
+    <ul>
+      <li>보고서 스트리밍과 변환 진행(NDJSON)이 중간에 끊기지 않게 합니다. 지금 Cloudflare 한도는 100초입니다.</li>
+      <li>FE→BE 구간은 아직 Cloudflare 100초를 지납니다. 내부 연결 작업 뒤에 사라집니다.</li>
+    </ul>
+  </li>
+  <li><code>OriginKeepaliveTimeout</code> 60초. 서버와 연결을 다시 쓰므로 TLS 연결 횟수가 줄어듭니다.</li>
+</ul>
+
+<h3>D7. 보안 그룹은 새로 만들어 "하나 더" 붙입니다</h3>
+<ul>
+  <li>새 그룹 <code>ohpin-cloudfront-443</code>: 443을 <code>com.amazonaws.global.cloudfront.origin-facing</code> (<code>pl-22a6434b</code>)에서만 허용합니다.</li>
+  <li>이 목록은 규칙 55개로 계산됩니다. 기존 그룹(규칙 한도 60)에 넣으면 한도를 넘습니다. 그래서 새 그룹을 만듭니다.</li>
+  <li>기존 그룹 <code>sg-0866b0b28cac8d750</code>은 그대로 둡니다. Cloudflare 규칙은 계속 필요합니다.
+    <ol>
+      <li><code>ohpinbe</code>가 Cloudflare를 지나 들어옵니다.</li>
+      <li>되돌릴 때 필요합니다.</li>
+    </ol>
+  </li>
+</ul>
+<div class="alert">
+  <b>주의:</b> 인스턴스에 그룹을 붙이는 명령(<code>modify-instance-attribute --groups</code>)은 목록 전체를 바꿉니다. "하나 더하기"가 아닙니다.
+  두 그룹을 함께 적어야 합니다. 기존 그룹이 빠지면 FE와 BE가 함께 멈춥니다.
+</div>
+<div class="kid"><b>보안 그룹이란?</b> 서버 문 앞의 출입 명단입니다. 명단에 있는 곳에서 온 요청만 들어올 수 있습니다.</div>
+
+<h3>D8. 요금은 종량제 무료 한도를 씁니다</h3>
+<table>
+  <tr><th>요금제</th><th>무료 범위</th><th>판단</th></tr>
+  <tr><td>종량제(pay-as-you-go) 상시 무료</td><td>매달 전송 1TB, 요청 1,000만 건</td><td><span class="badge good">사용</span></td></tr>
+  <tr><td>월정액 Free 플랜</td><td>요청 100만 건, 100GB</td><td><span class="badge bad">사용 안 함</span></td></tr>
+</table>
+<ul>
+  <li>지금 서버 전송량은 하루 0.01~0.07GB입니다.</li>
+  <li>강사 화면은 5초마다, 참여자는 30초마다 상태를 확인합니다. 수업이 몰리면 100만 건을 넘을 수 있어서 월정액 Free 플랜은 쓰지 않습니다.</li>
+  <li>AWS Budgets에 월 5달러 알림을 만듭니다. 지금 예산 알림이 하나도 없습니다.</li>
+</ul>
+
+<h3>D9. WAF는 처음에는 붙이지 않습니다</h3>
+<ul>
+  <li>CloudFront에는 기본 DDoS 방어(Shield Standard)가 자동으로 들어 있습니다.</li>
+  <li>지금 Cloudflare 무료 플랜에서 <code>ohpin</code>에 따로 건 규칙이 있는지 사용자가 확인합니다(8장 확인 1). 규칙이 있으면 WAF 규칙으로 옮길지 따로 정합니다.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2>5. 백엔드 영향</h2>
+<table>
+  <tr><th>항목</th><th style="width:14%">영향</th><th>이유</th></tr>
+  <tr><td><code>ohpinbe.newdawn.co.kr</code> 주소, DNS, Cloudflare 설정</td><td><span class="badge good">없음</span></td><td>그대로입니다</td></tr>
+  <tr><td>BE가 받는 요청</td><td><span class="badge good">없음</span></td><td>브라우저는 BE를 직접 부르지 않습니다. FE 서버만 부르고, 그 길은 그대로입니다</td></tr>
+  <tr><td>BE CORS 설정</td><td><span class="badge good">없음</span></td><td>브라우저가 BE를 직접 부르지 않습니다</td></tr>
+  <tr><td>서버 보안 그룹</td><td><span class="badge warn">주의</span></td><td>허용 규칙만 더합니다. 기존 규칙은 그대로입니다. D7 주의 사항만 지키면 됩니다</td></tr>
+  <tr><td>서버 부하</td><td><span class="badge good">없음</span></td><td>시험 요청 몇십 건입니다. 전환 뒤에는 정적 파일 요청이 줄어듭니다</td></tr>
+</table>
+<p class="ev">FE 코드는 Cloudflare 전용 헤더(<code>CF-Connecting-IP</code> 등)를 쓰지 않습니다(2026-11-17 검색).</p>
+
+<!-- ================================================================ -->
+<h2>6. 모르는 것과 확인 방법</h2>
+<p>서버에 들어가지 않고, 4단계 시험 결과로 확인합니다.</p>
+<table>
+  <tr><th>모르는 것</th><th>4단계 결과로 알 수 있는 것</th><th>다음 행동</th></tr>
+  <tr><td>서버 인증서가 공인 인증서인가</td><td><span class="badge good">200</span> 공인 · <span class="badge bad">502</span> Cloudflare 전용(Origin CA)</td><td>502이면 서버에 Let's Encrypt를 설치합니다(서버 접속, 별도 승인)</td></tr>
+  <tr><td>nginx가 <code>Host: ohpin.newdawn.co.kr</code>을 FE로 보내는가</td><td><code>/login</code>이 OhPin 화면이면 맞습니다</td><td>아니면 nginx 설정을 확인합니다(서버 접속)</td></tr>
+  <tr><td>nginx가 Cloudflare IP만 허용(<code>allow</code>)하는가</td><td><span class="badge bad">403</span>이면 그렇습니다</td><td>nginx 설정에 CloudFront를 더합니다(서버 접속)</td></tr>
+  <tr><td>nginx 로그의 방문자 IP</td><td>서비스 동작과 관계없습니다</td><td>전환 뒤 <code>X-Forwarded-For</code> 기준으로 바꿉니다(나중에)</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2>7. 진행 순서</h2>
+<p>각 단계는 실행 전에 명령을 보여 주고 승인을 받습니다. AWS CLI가 root 계정이므로 바꾸는 명령은 하나씩 승인받습니다.</p>
+<table>
+  <tr><th>단계</th><th>하는 일</th><th>사용자 영향</th><th>확인</th><th>되돌리기</th></tr>
+  <tr><td class="num">0</td><td>EBS 스냅샷을 만듭니다(30GB, 월 약 1.5달러)</td><td><span class="badge good">없음</span></td><td>스냅샷 <code>completed</code></td><td>스냅샷 삭제</td></tr>
+  <tr><td class="num">1</td><td>ACM 인증서 신청, Cloudflare에 검증 CNAME 추가(사용자)</td><td><span class="badge good">없음</span></td><td>상태 <code>ISSUED</code></td><td>인증서 삭제, CNAME 삭제</td></tr>
+  <tr><td class="num">2</td><td>보안 그룹 생성, 인스턴스에 두 그룹 연결</td><td><span class="badge good">없음</span></td><td>연결 직후 그룹 2개 확인, <code>/login</code> 200</td><td><code>--groups sg-0866b0b28cac8d750</code>로 되돌림</td></tr>
+  <tr><td class="num">3</td><td>CloudFront 배포 생성(별칭 <code>ohpin.newdawn.co.kr</code> + ACM 인증서)</td><td><span class="badge good">없음</span><br><span class="ev">DNS가 아직 가리키지 않습니다</span></td><td>상태 <code>Deployed</code></td><td>배포 끄고 삭제</td></tr>
+  <tr><td class="num">4</td><td>시험(아래)</td><td><span class="badge good">없음</span></td><td>아래 표</td><td>해당 없음</td></tr>
+  <tr><td class="num">5</td><td>DNS 전환(강의 없는 시간)</td><td><span class="badge warn">있음</span></td><td>아래 감시 항목</td><td>레코드를 주황 구름 <code>A 3.37.50.52</code>로 되돌림</td></tr>
+  <tr><td class="num">6</td><td>예산 알림, 정리 작업</td><td><span class="badge good">없음</span></td><td></td><td></td></tr>
+</table>
+
+<h3>4단계 시험</h3>
+<p>DNS를 바꾸지 않습니다. 제 컴퓨터에서만 주소를 CloudFront로 보냅니다.</p>
+<pre><code>curl --connect-to ohpin.newdawn.co.kr:443:dxxxx.cloudfront.net:443 https://ohpin.newdawn.co.kr/...</code></pre>
+<table>
+  <tr><th>요청</th><th>기대 결과</th></tr>
+  <tr><td><code>GET /login</code></td><td>200, OhPin 로그인 HTML, <code>x-amz-cf-pop: ICN…</code></td></tr>
+  <tr><td><code>GET /_next/static/…</code>(로그인 HTML에 있는 파일) 두 번</td><td>200, 두 번째에 <code>x-cache: Hit from cloudfront</code></td></tr>
+  <tr><td><code>GET /api/rest/me</code>(토큰 없음)</td><td>지금 Cloudflare 경로와 같은 상태 코드(401 등)</td></tr>
+  <tr><td><code>GET /api/pdf/page?…</code>(토큰 없음)</td><td>지금과 같은 거절 코드, <code>cache-control: no-store</code> 유지</td></tr>
+  <tr><td><code>GET http://…/login</code></td><td>301, HTTPS로 이동</td></tr>
+  <tr><td>230KB 크기 파일 다운로드 시간</td><td>지금 경로와 비교해서 기록합니다</td></tr>
+</table>
+<p>로그인이 필요한 확인(플레이어, 참여 페이지)은 별도 headless Chrome에서 <code>--host-resolver-rules</code>로 같은 방법을 씁니다. 이때도 읽기만 합니다.</p>
+
+<h3>5단계 전환</h3>
+<ol>
+  <li>강의가 없는 시간에 합니다. 시작 전에 LIVE 강의와 최근 질문 수를 확인합니다.</li>
+  <li>Cloudflare에서 <code>ohpin</code> 레코드를 회색 구름 <code>CNAME dxxxx.cloudfront.net</code>, TTL 60초로 바꿉니다.</li>
+  <li>30분 동안 감시합니다.
+    <ul>
+      <li>CloudFront 5xx 비율(CloudWatch <code>5xxErrorRate</code>)이 1%를 넘으면 되돌립니다.</li>
+      <li>로그인, 폴더 열기, 플레이어, 참여 페이지를 한 번씩 엽니다(읽기만).</li>
+    </ul>
+  </li>
+  <li>하루 뒤 문제가 없으면 TTL을 기본값(자동)으로 둡니다.</li>
+</ol>
+<div class="box"><b>되돌리기:</b> 레코드를 주황 구름 <code>A 3.37.50.52</code>로 바꿉니다. TTL이 60초라서 약 1분 뒤 대부분 돌아옵니다.</div>
+<div class="kid"><b>TTL이란?</b> 다른 컴퓨터가 DNS 답을 기억해 두는 시간입니다. 60초로 줄이면, 주소를 바꿨을 때 1분 안에 모두 새 주소를 보게 됩니다.</div>
+
+<!-- ================================================================ -->
+<h2>8. 사용자가 확인할 것</h2>
+<ol>
+  <li>Cloudflare 대시보드에서 <code>ohpin</code>에 걸린 규칙(Page Rules, Cache Rules, WAF, Redirect Rules)이 있는지 확인합니다. 회색 구름으로 바꾸면 이 규칙들은 더 이상 동작하지 않습니다.</li>
+  <li>전환 시간대를 정합니다(예: 평일 저녁 강의가 없는 시간).</li>
+  <li>0단계 스냅샷을 만들지 정합니다. 지금 백업이 하나도 없어서 만들기를 권합니다.</li>
+</ol>
+
+<!-- ================================================================ -->
+<h2>9. 이 설계에 넣지 않은 것 (따로 승인)</h2>
+<ul>
+  <li><b>보안 그룹 정리:</b> 22·3001·3306·3307이 전 세계에 열려 있습니다. 443에 Cloudflare <code>103.31.4.0/22</code>가 빠져 있습니다.</li>
+  <li><b>출발지 보호 헤더:</b> 지금은 CloudFront를 쓰는 누구나 서버 443에 닿을 수 있습니다(지금 Cloudflare도 같습니다). 막으려면 CloudFront가 비밀 헤더를 붙이고 nginx가 검사해야 합니다. 서버 접속이 필요합니다.</li>
+  <li><b>FE→BE 내부 연결:</b> 백엔드와 순서를 맞춰야 합니다.</li>
+  <li><b><code>ohpinbe</code>를 CloudFront로 옮기는 일:</b> 브라우저가 직접 부르지 않으므로 사용자 체감 이득이 작습니다.</li>
+  <li><b>기타:</b> 중지된 <code>SOi_BE</code> 인스턴스와 볼륨 정리, CloudWatch 경보.</li>
+</ul>
+
+<footer>
+  오핀(OhPin) 인프라 설계 초안 · 2026-11-17 · 승인 전에는 AWS·DNS·서버를 바꾸지 않습니다.
+</footer>
+</main>
+</body>
+</html>

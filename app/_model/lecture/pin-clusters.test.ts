@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clusterPins } from "./pin-clusters.ts";
+import { clusterPins, visibleJoinPins } from "./pin-clusters.ts";
 
 const ids = (groups: { id: string }[][]) => groups.map((group) => group.map((pin) => pin.id).sort()).sort();
 
@@ -21,4 +21,10 @@ test("unpositioned and invalid PINs are excluded; an unmeasured canvas does not 
   const pins = [{id: "a", x: .1, y: .1}, {id: "b", x: .1, y: .1}, {id: "null", x: null, y: .1}, {id: "nan", x: NaN, y: .1}];
   assert.equal(clusterPins(pins, 0, 0).length, 2);
   assert.equal(clusterPins(pins, 400, 200).length, 1);
+});
+
+test("join page shows own PINs always and others only while question pins are public", () => {
+  const questions = [{ id: "mine", isMine: true }, { id: "other", isMine: false }];
+  assert.deepEqual(visibleJoinPins(questions, false).map((question) => question.id), ["mine"]);
+  assert.deepEqual(visibleJoinPins(questions, true).map((question) => question.id), ["mine", "other"]);
 });

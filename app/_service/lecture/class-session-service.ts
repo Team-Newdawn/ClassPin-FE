@@ -71,6 +71,7 @@ type QuestionRow = {
   reaction_count?: number;
   reacted_by_me?: boolean;
   is_mine?: boolean;
+  author_name?: string | null;
   created_at: string;
   region_anchors: {
     kind?: Question["anchorKind"];
@@ -180,6 +181,7 @@ function toQuestion(row: QuestionRow, sessionId: string, slideIndexById: Readonl
     status: row.status,
     answer: answer?.body,
     isMine: row.is_mine ?? false,
+    authorName: row.author_name ?? null,
     reactionCount: Math.max(0, row.reaction_count ?? 0),
     reactedByMe: row.reacted_by_me ?? false,
     createdAt: row.created_at
@@ -187,7 +189,7 @@ function toQuestion(row: QuestionRow, sessionId: string, slideIndexById: Readonl
 }
 
 function toQuestions(rows: QuestionRow[], sessionId: string, slides: Slide[]): Question[] {
-  const slideIndexById = new Map(slides.map((slide) => [slide.id, slide.pageIndex]));
+  const slideIndexById = new Map(slides.map((slide, index) => [slide.id, index]));
   return [...rows]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((row) => toQuestion(row, sessionId, slideIndexById));
@@ -349,6 +351,7 @@ export async function fetchOwnedSessions(): Promise<ClassSession[]> {
       const questions = toQuestions(lecture.questions, lecture.id, slides);
       return [{
         id: lecture.id,
+        instructorView: true as const,
         folderId: course.folder_id,
         code: lecture.join_code,
         courseId: course.id,
@@ -442,6 +445,57 @@ export function fetchLiveSession(joinCode: string) {
   return fetchLiveSessionBy("join_code", joinCode.toUpperCase());
 }
 
+/**
+ * LRR-031: 접속 코드(폴더 코드 또는 강의 코드)로 지금 들어갈 강의 코드. null 은 없는 코드,
+ * `code: null` 은 아직 LIVE 강의가 없다는 뜻이다. `lecture` 는 폴더가 보여 주는 강의 id 다(정한 적이 없으면 없다). RPC는 FE 마이그레이션 소유라 Supabase 세션으로 직접 호출한다.
+ */
+export async function resolveJoinTarget(entryCode: string): Promise<{ code: string | null; lecture?: string } | null> {
+  const code = entryCode.toUpperCase();
+  const client = getAudienceSupabaseClient();
+  if (!client) return { code };
+  await ensureAnonymousUser();
+  const ask = () => client.rpc("ohpin_join_target", { entry_code: code });
+  let { data, error } = await ask();
+  // PGRST301: 서버가 이 세션의 토큰을 읽지 못한다. 같은 주소에서 다른 Supabase 프로젝트를 쓰다 남은 청중 세션일 때
+  // 그렇다(dev ↔ dev:remote). 토큰을 새로 받아 보고, 그것도 안 되면 버리고 익명 세션을 다시 만들어 한 번만 다시 묻는다.
+  // ponytail: 청중의 첫 호출인 여기서만 고친다. 강사 창이 쓰는 청중 세션(반응·청중 수 채널)은 고치지 않는다.
+  if (error?.code === "PGRST301") {
+    if ((await client.auth.refreshSession()).error) await client.auth.signOut({ scope: "local" });
+    await ensureAnonymousUser();
+    ({ data, error } = await ask());
+  }
+  if (error) throw error;
+  return data as { code: string | null; lecture?: string } | null;
+}
+
+/** LRR-030: 폴더의 공용 접속 코드. BE 폴더 응답에는 없어서 owner 세션으로 직접 읽는다. */
+export async function fetchFolderJoinCode(folderId: string): Promise<string | null> {
+  const client = getSupabaseClient();
+  if (!client) return null;
+  const { data, error } = await client.from("session_folders").select("join_code").eq("id", folderId).maybeSingle();
+  if (error) throw error;
+  return data?.join_code ?? null;
+}
+
+/** LRR-033: 폴더가 지금 보여 주는 강의 id. 정한 적이 없으면 null. owner 세션으로 직접 읽는다. */
+export async function fetchShownLecture(folderId: string): Promise<string | null> {
+  const client = getSupabaseClient();
+  if (!client) return null;
+  const { data, error } = await client.from("session_folders").select("shown_lecture_id").eq("id", folderId).maybeSingle();
+  if (error) throw error;
+  return data?.shown_lecture_id ?? null;
+}
+
+/** LRR-033: 폴더가 보여 주는 강의를 바꾸고 그 전 값을 돌려준다. 이미 같은 값이면 쓰지 않는다. */
+export async function showFolderLecture(folderId: string, lectureId: string): Promise<string | null> {
+  const previous = await fetchShownLecture(folderId);
+  const client = getSupabaseClient();
+  if (!client || previous === lectureId) return previous;
+  const { error } = await client.from("session_folders").update({ shown_lecture_id: lectureId }).eq("id", folderId);
+  if (error) throw error;
+  return previous;
+}
+
 export function fetchLiveSessionById(sessionId: string) {
   return fetchLiveSessionBy("id", sessionId);
 }
@@ -454,10 +508,20 @@ export async function submitQuestion(session: ClassSession, question: Question) 
   if (!user || !session.courseId) throw new Error("Supabase session is missing ownership context.");
   const slide = session.slides[question.slideIndex];
   if (!slide) throw new Error("질문을 남길 슬라이드를 찾지 못했습니다.");
-  await restRequest(client, `/participant/lectures/${encodeURIComponent(session.id)}/questions`, "POST", {
+  const body = {
     id: question.id, slideId: slide.id, x: question.x, y: question.y,
     category: question.category, marker: question.marker, text: question.text,
-  }).catch((error) => {
+  };
+  const post = (payload: object) => restRequest(client, `/participant/lectures/${encodeURIComponent(session.id)}/questions`, "POST", payload);
+  await (question.authorName
+    // ponytail: authorName을 모르는 백엔드는 모르는 필드를 400으로 거절한다. 그때는 질문을 잃지 않게 익명으로 한 번 더 보낸다.
+    // 백엔드가 authorName을 받게 되면(docs/ohpin-figma-ui-redesign.md "백엔드 전달 사항") 이 catch를 지운다.
+    ? post({ ...body, authorName: question.authorName }).catch((error) => {
+      if (error instanceof RestError && error.status === 400) return post(body);
+      throw error;
+    })
+    : post(body)
+  ).catch((error) => {
     throw error instanceof RestError && error.status === 429 ? new QuestionRateLimitError(error.message) : error;
   });
 }

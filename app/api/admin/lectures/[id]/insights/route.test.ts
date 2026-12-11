@@ -9,14 +9,12 @@ const serverOnly = pathToFileURL(join(process.cwd(), "node_modules/next/dist/com
 register("data:text/javascript," + encodeURIComponent(`export function resolve(specifier, context, next) { return next(specifier === "server-only" ? ${JSON.stringify(serverOnly)} : specifier, context); }`), import.meta.url);
 const { GET } = await import("./route.ts");
 
-const id = "5a000000-0000-4000-8000-000000000001", reportId = "3f2b8c1e-0d4a-4e6b-9a7c-1b2c3d4e5f60";
+const id = "5a000000-0000-4000-8000-000000000001";
 const env = { NEXT_PUBLIC_SUPABASE_URL: "http://supabase.test", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "p", SUPABASE_SERVICE_ROLE_KEY: "s", REST_API_URL: "http://localhost:9" };
 const stored = { started_at: "2026-10-29T01:00:00+00:00", ended_at: null, audience: 3, peak_audience: 5 };
-const slide = { page: 2, topic: "t", questionSummary: "슬라이드 요약", suggestion: "", metrics: {} };
-const group = { title: "주제", summary: "요약", questionIds: ["q1"], extra: "dropped" };
 
 // Supabase is faked at fetch level: each table returns its row only when the request filters by the caller's owner_id.
-function fake(record: unknown, analysis: unknown) {
+function fake(record: unknown) {
   const urls: string[] = [];
   globalThis.fetch = (async (url: string | URL | Request) => {
     const target = String(url);
@@ -25,7 +23,6 @@ function fake(record: unknown, analysis: unknown) {
     urls.push(target);
     const mine = target.includes("owner_id=eq.owner");
     if (target.includes("/rest/v1/lecture_audience_records")) return Response.json(mine && record ? [record] : []);
-    if (target.includes("/rest/v1/instructor_reports")) return Response.json(mine && analysis !== undefined ? [{ id: reportId, analysis }] : []);
     return new Response("unexpected", { status: 500 });
   }) as typeof fetch;
   return urls;
@@ -33,30 +30,29 @@ function fake(record: unknown, analysis: unknown) {
 const call = (lectureId = id) => GET(new Request(`http://local/api/admin/lectures/${lectureId}/insights`, { headers: { Authorization: "Bearer owner" } }),
   { params: Promise.resolve({ id: lectureId }) });
 
-test("no record and no report read as nulls; a bad id is 404", async () => {
+test("an absent lecture record is null and an invalid id is 404", async () => {
   const realFetch = globalThis.fetch;
   Object.assign(process.env, env);
   try {
-    fake(null, undefined);
+    fake(null);
     const response = await call();
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
-    assert.deepEqual(await response.json(), { record: null, topics: null, slides: null, reportId: null });
+    assert.deepEqual(await response.json(), { record: null });
     assert.equal((await call("not-a-uuid")).status, 404);
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("the record and topics come from the caller's rows only", async () => {
+test("lecture statistics read only the caller's audience record independently of reports and AI analysis", async () => {
   const realFetch = globalThis.fetch;
   Object.assign(process.env, env);
   try {
-    const urls = fake(stored, { groups: [group], slides: [slide] });
+    const urls = fake(stored);
     assert.deepEqual(await (await call()).json(), {
       record: { startedAt: stored.started_at, endedAt: null, audience: 3, peakAudience: 5 },
-      topics: [{ title: "주제", summary: "요약", questionIds: ["q1"] }], slides: [{ page: 2, summary: "슬라이드 요약" }], reportId });
-    assert.equal(urls.length, 2);
+    });
+    assert.equal(urls.length, 1);
+    assert.ok(urls[0].includes("/lecture_audience_records"));
     for (const url of urls) assert.ok(url.includes("owner_id=eq.owner") && url.includes(`lecture_id=eq.${id}`), url);
-    fake(stored, null);
-    assert.deepEqual((await (await call()).json()).topics, null);
   } finally { globalThis.fetch = realFetch; }
 });

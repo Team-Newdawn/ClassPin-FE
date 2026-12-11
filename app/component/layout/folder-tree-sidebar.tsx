@@ -3,14 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useMemo, useState } from "react";
 import { useSessions } from "@/app/_controller/provider/session-store";
-import { BarChart3, FileText, PanelLeftClose, PanelLeftOpen } from "@/app/component/icon/icons";
+import { PanelLeftOpen } from "@/app/component/icon/icons";
 import { PinLogo } from "@/app/component/icon/pin-logo";
+import { LanguageSwitcher } from "@/app/component/control/language-switcher";
 import { WorkspaceAccount } from "@/app/component/layout/workspace-header";
 import { useLanguage } from "@/app/_controller/provider/language-context";
-import type { ClassFolder } from "@/app/_model/core/types";
-import { useMemo } from "react";
+import { folderColorStyle, type ClassFolder, type ClassSession } from "@/app/_model/core/types";
 import styles from "./folder-tree-sidebar.module.css";
+
+const NAV = [
+  { href: "/admin/dashboard", icon: "home", label: "nav.home" },
+  { href: "/admin/insights", icon: "analysis", label: "nav.insights" },
+] as const;
 
 export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle }: {
   folders: ClassFolder[];
@@ -21,37 +27,63 @@ export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle }: {
   const { t } = useLanguage();
   const { sessions } = useSessions();
   const pathname = usePathname();
-  const materialCounts = useMemo(() => {
-    const counts = new Map<string | null, number>();
-    for (const session of sessions) counts.set(session.folderId, (counts.get(session.folderId) ?? 0) + 1);
-    return counts;
+  const [expanded, setExpanded] = useState(() => new Set(activeFolderId ? [activeFolderId] : []));
+  const byFolder = useMemo(() => {
+    const map = new Map<string | null, ClassSession[]>();
+    for (const session of sessions) {
+      const list = map.get(session.folderId);
+      if (list) list.push(session); else map.set(session.folderId, [session]);
+    }
+    return map;
   }, [sessions]);
-  return <aside className={`${styles.root} folder-tree-sidebar ${open ? "" : styles.collapsed}`} aria-label={t("folders.myFolders")}>
-    <div className="folder-tree-brand">
+  const toggleFolder = (id: string) => setExpanded((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+  return <aside className={`${styles.root} ${open ? "" : styles.collapsed}`} aria-label={t("folders.myFolders")}>
+    <div className={styles.brand}>
       <PinLogo href="/admin/dashboard" />
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-label={t(open ? "session.collapseFolders" : "session.expandFolders")}>{open ? <PanelLeftClose /> : <PanelLeftOpen />}</button>
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-label={t(open ? "session.collapseFolders" : "session.expandFolders")}>
+        {open ? <Image src="/assets/design/dashboard/collapse.svg" alt="" width={20} height={18} /> : <PanelLeftOpen />}
+      </button>
     </div>
-    <nav aria-label={t("folders.myFolders")}>
-      <Link className={styles.home} href="/admin/dashboard" aria-current={pathname === "/admin/dashboard" ? "page" : undefined}>
-        <Image src="/assets/design/home.svg" alt="" width={20} height={20} /><span>{t("common.home")}</span>
-      </Link>
-      <Link className={styles.home} href="/admin/insights" aria-current={pathname === "/admin/insights" ? "page" : undefined}>
-        <BarChart3 aria-hidden="true" width={20} height={20} /><span>{t("nav.insights")}</span>
-      </Link>
-      <Link className={styles.home} href="/admin/reports" aria-current={pathname === "/admin/reports" ? "page" : undefined}>
-        <FileText aria-hidden="true" width={20} height={20} /><span>{t("nav.reports")}</span>
-      </Link>
-      <div className="folder-tree-heading"><b>{t("folders.myFolders")}</b><span>{folders.length}</span></div>
-      <ul className="folder-tree-list">
-        {folders.map((folder) => <li key={folder.id}>
-          <Link href={`/admin/folders/${folder.id}`} title={folder.name} aria-label={t("folders.openFolder", { name: folder.name })} aria-current={folder.id === activeFolderId ? "page" : undefined}>
-            <span className={[styles.color, styles["color" + folder.colorIndex]].join(" ")} aria-hidden="true" />
-            <span className="folder-tree-name">{folder.name}</span>
-            <small>{materialCounts.get(folder.id) ?? 0}</small>
-          </Link>
-        </li>)}
-      </ul>
+    <nav className={styles.nav}>
+      {NAV.map(({ href, icon, label }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
+        <Image src={`/assets/design/dashboard/${icon}.svg`} alt="" width={20} height={20} /><span className={styles.label}>{t(label)}</span>
+      </Link>)}
     </nav>
-    <WorkspaceAccount className="folder-tree-account" />
+    <section className={styles.folders} aria-label={t("folders.lectureFolders")}>
+      <h2>{t("folders.lectureFolders")}</h2>
+      <ul>
+        {folders.map((folder) => {
+          const materials = byFolder.get(folder.id) ?? [];
+          const isOpen = expanded.has(folder.id);
+          return <li key={folder.id}>
+            <div className={styles.row}>
+              <button type="button" aria-expanded={isOpen} aria-label={t("folders.toggleMaterials", { name: folder.name })} onClick={() => toggleFolder(folder.id)}>
+                <Image src={`/assets/design/dashboard/tree-${isOpen ? "down" : "next"}.svg`} alt="" width={14} height={14} />
+              </button>
+              <Link href={`/admin/folders/${folder.id}`} title={folder.name} aria-label={t("folders.openFolder", { name: folder.name })} aria-current={folder.id === activeFolderId ? "page" : undefined}>
+                <span className={styles.glyph} style={folderColorStyle(folder.colorIndex)} aria-hidden="true" />
+                <span className={styles.name}>{folder.name}</span>
+                <small>{materials.length}</small>
+              </Link>
+            </div>
+            {isOpen && materials.length > 0 && <ul className={styles.materials}>
+              {materials.map((session) => <li key={session.id}><Link href={`/admin/session/${session.id}`} title={session.title}>{session.title}</Link></li>)}
+            </ul>}
+          </li>;
+        })}
+      </ul>
+    </section>
+    <div className={styles.footer}>
+      <div className={styles.language}>
+        <Image src="/assets/design/dashboard/language.svg" alt="" width={20} height={20} />
+        <span>{t("language.label")}</span>
+        <LanguageSwitcher />
+      </div>
+      <WorkspaceAccount className="folder-tree-account" />
+    </div>
   </aside>;
 }

@@ -25,17 +25,15 @@ export function useRealtimeReactions<Emoji extends string>({
   event,
   allowedEmojis,
   errorLabel,
-  signalEvent,
-  onSignal
+  signals
 }: {
   scopeId: string | null;
   topic: string | null;
   event: string;
   allowedEmojis: readonly Emoji[];
   errorLabel: string;
-  /** 같은 토픽의 다른 이벤트를 재조회 신호로 받을 때. 두 값 모두 안정적인 참조여야 한다. */
-  signalEvent?: string;
-  onSignal?: (scopeId: string) => void;
+  /** 같은 토픽의 다른 이벤트를 신호로 받을 때. 배열과 handler 모두 안정적인 참조여야 한다. */
+  signals?: readonly { event: string; handler: (scopeId: string) => void }[];
 }) {
   const [reactions, setReactions] = useState<LiveReaction<Emoji>[]>([]);
   const laneReadyAtRef = useRef<number[]>(REALTIME_REACTION_LANES.map(() => 0));
@@ -87,7 +85,8 @@ export function useRealtimeReactions<Emoji extends string>({
         if (reaction) addReaction(reaction);
       },
       (error) => console.error(`${errorLabel} channel failed`, error),
-      signalEvent && onSignal ? { event: signalEvent, handler: () => { if (active) onSignal(scopeId); } } : undefined
+      signals?.map(({ event: name, handler }) => ({ event: name, handler: () => { if (active) handler(scopeId); } })),
+      () => active
     ).then((close) => {
       if (active) unsubscribe = close;
       else close();
@@ -98,7 +97,7 @@ export function useRealtimeReactions<Emoji extends string>({
       timers.clear();
       unsubscribe?.();
     };
-  }, [addReaction, allowedEmojis, errorLabel, event, onSignal, scopeId, signalEvent, topic]);
+  }, [addReaction, allowedEmojis, errorLabel, event, scopeId, signals, topic]);
 
   return {
     reactions: reactions.filter((reaction) => reaction.scopeId === scopeId),

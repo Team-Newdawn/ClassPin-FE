@@ -29,7 +29,8 @@ export type FolderSummary = ClassFolder & {
   materialCount: number;
   slideCount: number;
   questionCount: number;
-  cover?: Slide;
+  /** First slide of the folder's first two materials, drawn as the papers in the grid card. */
+  covers: Slide[];
   updatedAt: string | null;
 };
 type FolderAccumulator = FolderSummary & { updatedTimestamp: number };
@@ -45,13 +46,13 @@ export function summarizeFolders(
   orderedFolders.forEach((folder) => {
     const key = folder.id === unfiled.id ? null : folder.id;
     const createdAt = Date.parse(folder.createdAt);
-    summaries.set(key, { ...folder, materialCount: 0, slideCount: 0, questionCount: 0, updatedAt: null, updatedTimestamp: Number.isFinite(createdAt) ? createdAt : 0 });
+    summaries.set(key, { ...folder, materialCount: 0, slideCount: 0, questionCount: 0, covers: [], updatedAt: null, updatedTimestamp: Number.isFinite(createdAt) ? createdAt : 0 });
   });
 
   sessions.forEach((session) => {
     const summary = summaries.get(session.folderId);
     if (!summary) return;
-    if (summary.materialCount === 0) summary.cover = session.slides[0];
+    if (summary.covers.length < 2 && session.slides[0]) summary.covers.push(session.slides[0]);
     summary.materialCount += 1;
     summary.slideCount += session.slides.length;
     summary.questionCount += session.questions.length;

@@ -1,10 +1,11 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { PresentationLists } from "./presentation-lists";
 import { PresentationQr } from "../component/presentation-qr";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from "@/app/component/icon/icons";
-import { LanguageSwitcher } from "@/app/component/control/language-switcher";
 import { PinClusterPopover } from "../component/pin-cluster-popover";
+import { QuestionMeta } from "../component/question-card";
 import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { useSessionPresentationController } from "./controller";
 import styles from "./page.module.css";
@@ -22,7 +23,9 @@ export default function SessionPresentation() {
     currentSlide,
     selectedPinId,
     joinUrl,
+    joinCode,
     pageQuestions,
+    panel, setPanel, fileItems, slideListQuestions, canListQuestions, switchFile, switchingFile,
     visibleQuestionIds,
     activeQuestionId,
     liveQuestionId,
@@ -32,7 +35,6 @@ export default function SessionPresentation() {
     controlsVisible,
     isFullscreen,
     actionError,
-    stageRef,
     revealControls,
     selectPin,
     clearPinSelection,
@@ -54,12 +56,12 @@ export default function SessionPresentation() {
 
   if (!ready) return <main className={`${styles.root} presentation-shell presentation-message`}><span className="spinner" /></main>;
   if (!session) return <main className={`${styles.root} presentation-shell presentation-message`}><h1>{t("session.notFound")}</h1><button className="presentation-text-button" onClick={goHome}>{t("common.homeBack")}</button></main>;
-  if (!slide) return <main className={`${styles.root} presentation-shell presentation-message`}><h1>{t("presentation.noSlides")}</h1><button className="presentation-text-button" onClick={goBackToAdmin}>{t("presentation.backToAdmin")}</button></main>;
+  const lists = <PresentationLists panel={panel} setPanel={setPanel} fileItems={fileItems} questions={slideListQuestions} sessionId={session.id} canListQuestions={canListQuestions} switchFile={switchFile} switchingFile={switchingFile} actionError={actionError} />;
+  if (!slide) return <main className={`${styles.root} presentation-shell presentation-message`}><h1>{t("presentation.noSlides")}</h1><button className="presentation-text-button" onClick={goBackToAdmin}>{t("presentation.backToAdmin")}</button>{lists}</main>;
   const qrPositionClass = presentationOptions.qrPosition;
 
   return (
     <main
-      ref={stageRef}
       className={`${styles.root} presentation-shell class-presentation-shell ${session.showPresentationQr ? `qr-${qrPositionClass}` : ""} ${controlsVisible ? "controls-visible" : ""}`}
       style={{ "--presentation-qr-size": `${presentationOptions.qrSize + 16}px` } as CSSProperties}
       onMouseMove={revealControls}
@@ -75,6 +77,7 @@ export default function SessionPresentation() {
           livePinEffect={presentationOptions.questionMode === "pins" ? "collapse" : "hold"}
           onSelectPin={selectPin}
           onSelectCluster={openCluster}
+          focusedBubbleMeta={(question) => <QuestionMeta question={question} />}
           expandedIds={expandedIds}
           highlightedId={highlightedId}
           dimmed={Boolean(expandedIds || selectedPinId)}
@@ -85,7 +88,7 @@ export default function SessionPresentation() {
         </SlideCanvas>
       </div>
 
-      {session.showPresentationQr && <PresentationQr options={presentationOptions} onChange={savePresentationOptions} joinUrl={joinUrl} code={session.code} />}
+      {session.showPresentationQr && <PresentationQr options={presentationOptions} onChange={savePresentationOptions} joinUrl={joinUrl} code={joinCode} />}
 
       <div className="class-presentation-reactions" aria-hidden="true">
         {liveReactions.map((reaction) => <span
@@ -100,9 +103,8 @@ export default function SessionPresentation() {
       </>}
 
       <header className="presentation-topbar">
-        <div className="presentation-title"><span className={`status-dot ${session.status}`} /><b>{session.title}</b></div>
+        <span className={`status-dot ${session.status}`} />
         <div className="presentation-top-actions">
-          <LanguageSwitcher />
           <button onClick={() => void toggleFullscreen()} aria-label={isFullscreen ? t("presentation.exitFullscreen") : t("presentation.startFullscreen")} title={`${isFullscreen ? t("presentation.exitFullscreen") : t("presentation.startFullscreen")} (F)`}>
             {isFullscreen ? <Minimize2 /> : <Maximize2 />}
           </button>
@@ -113,9 +115,11 @@ export default function SessionPresentation() {
       <button className="presentation-side-control previous" disabled={currentSlide === 0} onClick={previousSlide} aria-label={t("session.previousSlide")}><ChevronLeft /></button>
       <button className="presentation-side-control next" disabled={currentSlide === session.slides.length - 1} onClick={nextSlide} aria-label={t("session.nextSlide")}><ChevronRight /></button>
 
+      {lists}
+
       <footer className="presentation-footer">
         {presenterSlide !== null && <button type="button" className="presentation-text-button presentation-return" onClick={returnToPresenter}>{t("presentation.returnToPresenter", { number: presenterSlide + 1 })}</button>}
-        {actionError && <span className="presentation-error" role="alert">{actionError}</span>}
+        {actionError && panel !== "files" && <span className="presentation-error" role="alert">{actionError}</span>}
         <span className="presentation-page" aria-live="polite">{currentSlide + 1} / {session.slides.length}</span>
         <span className="presentation-hint">{t(canControl ? "presentation.hint" : "presentation.followerHint")}</span>
       </footer>

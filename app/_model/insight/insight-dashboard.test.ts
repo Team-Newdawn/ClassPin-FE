@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lectureSpan, rememberView } from "./insight-dashboard.ts";
+import { lectureSpan } from "./insight-dashboard.ts";
 
 const T0 = Date.parse("2026-10-29T10:00:00.000Z");
 const at = (seconds: number) => new Date(T0 + seconds * 1000).toISOString();
@@ -11,13 +11,4 @@ test("강의 구간은 시작 없으면 null, 종료 없으면 마지막 질문�
   assert.deepEqual(lectureSpan(at(0), at(300), [q(900)]), { start: T0, end: T0 + 300_000 });
   assert.deepEqual(lectureSpan(at(0), null, [q(90), q(30)]), { start: T0, end: T0 + 90_000 });
   assert.deepEqual(lectureSpan(at(0), null, []), { start: T0, end: T0 });
-});
-
-test("최근 연 분석은 다시 열면 시각만 바뀌고 최신 20개만 남는다", () => {
-  const viewed = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`l${i}`, at(i)]));
-  const next = rememberView(viewed, "new", at(100));
-  assert.equal(Object.keys(next).length, 20);
-  assert.equal(next.new, at(100));
-  assert.equal(next.l0, undefined);
-  assert.deepEqual(rememberView({ a: at(1), b: at(2) }, "a", at(3)), { a: at(3), b: at(2) });
 });

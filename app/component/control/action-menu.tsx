@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { uiZoom } from "@/app/component/layout/ui-zoom";
 
 /** Closes the action menu that contains `element` and moves focus back to its "⋯" trigger. */
 export function closeActionMenu(element: HTMLElement) {
@@ -32,11 +33,11 @@ export function ActionMenu({ name, label, title = label, disabled = false, busy 
       const panel = event.currentTarget.lastElementChild as HTMLElement;
       if (!event.currentTarget.open) { panel.removeAttribute("style"); return; }
       if (!floating) return;
-      const rect = event.currentTarget.getBoundingClientRect();
+      const rect = event.currentTarget.getBoundingClientRect(), zoom = uiZoom();
       Object.assign(panel.style, {
         position: "fixed",
-        top: `${Math.max(12, Math.min(rect.bottom + 6, innerHeight - panel.offsetHeight - 12))}px`,
-        left: `${Math.max(12, Math.min(rect.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 12))}px`,
+        top: `${Math.max(12, Math.min(rect.bottom / zoom + 6, innerHeight / zoom - panel.offsetHeight - 12))}px`,
+        left: `${Math.max(12, Math.min(rect.right / zoom - panel.offsetWidth, innerWidth / zoom - panel.offsetWidth - 12))}px`,
         right: "auto",
       });
     }}

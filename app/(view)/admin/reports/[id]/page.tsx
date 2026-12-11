@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/app/component/dialog/confirm-dialog";
 import { summarizeEndReport } from "@/app/_model/material/stats";
 import type { ClassSession } from "@/app/_model/core/types";
 import styles from "./page.module.css";
+import { uiZoom } from "@/app/component/layout/ui-zoom";
 
 // `next dev` has no AI question limit (the server skips CHAT_LIMIT there).
 const unlimited = process.env.NODE_ENV === "development";
@@ -24,9 +25,8 @@ const questionsLabel = (left: number) => unlimited ? "질문 제한 없음(개�
 const pad = (value: number) => String(value).padStart(2, "0");
 const untitled = (title: string) => title || "제목 없는 섹션";
 /** AI answers may emphasize with **bold**; everything else stays plain text. */
-/** RPT-058: what the AI receives with a question; the menu shows the label and a one-line hint. */
-const DATA_MODES = [{ value: true, label: "슬라이드·질문 데이터 포함", hint: "슬라이드 이미지와 질문 원문도 함께 보내요" },
-  { value: false, label: "문서만 사용", hint: "리포트 문서만 보내요. 답이 빠르고 짧아요" }] as const;
+/** RPT-058: what the AI receives with a question. */
+const DATA_MODES = [{ value: true, label: "슬라이드·질문 데이터 포함" }, { value: false, label: "문서만 사용" }] as const;
 const emphasized = (text: string) => text.split(/\*\*([\s\S]+?)\*\*/g).map((part, index) => index % 2 ? <strong key={index}>{part}</strong> : part);
 
 /** The chat input grows with its text: CSS field-sizing where supported, otherwise its scroll height on every value change. */
@@ -188,10 +188,10 @@ export default function ReportEditorPage() {
       <aside id="report-chat" className={styles.chat} data-open={c.chatOpen} aria-label="AI 리포트 도우미">
         <div className={styles.chatHead}>
           <button type="button" className={styles.sheetToggle} aria-expanded={c.chatOpen} aria-controls="report-chat-body" onClick={c.toggleChat}><Sparkles aria-hidden="true" />AI 리포트 도우미 · {questionsLabel(report.questionsLeft)}</button>
-          <h2><span className={styles.avatar}><Image src="/assets/design/spark.svg" alt="" width={14} height={14} /></span>AI 리포트 도우미</h2>
-          {report.messages.length > 0 && <button type="button" className="btn tertiary" aria-haspopup="dialog" disabled={Boolean(pending) || busy} onClick={() => setResetOpen(true)}>새 대화</button>}
+          <h2><Image src="/assets/design/report-chat/spark.svg" alt="" width={24} height={24} />AI 리포트 도우미</h2>
+          {report.messages.length > 0 && <button type="button" className={styles.newChat} aria-haspopup="dialog" disabled={Boolean(pending) || busy} onClick={() => setResetOpen(true)}>새 대화</button>}
           <button type="button" className={`${styles.iconButton} ${styles.closeChat}`} aria-expanded aria-controls="report-chat" aria-label="AI 리포트 도우미 닫기" title="닫기" onClick={c.toggleChat}>
-            <Image src="/assets/design/report-chat/panel-collapse.svg" alt="" width={16} height={16} /></button>
+            <Image src="/assets/design/report-chat/panel-collapse.svg" alt="" width={20} height={18} /></button>
         </div>
         <div id="report-chat-body" className={styles.chatBody}>
           <div role="log" aria-label="AI 대화 기록" aria-busy={Boolean(pending)} className={styles.log}>
@@ -204,27 +204,35 @@ export default function ReportEditorPage() {
             <div ref={chatEnd} />
           </div>
           <p className="sr-only" role="status">{c.answerStatus}</p>
-          {/* Figma ClassPin 2224:2305 (suggestions) and 2224:2313 (composer). */}
+          {/* Figma 329:68862 (suggestions) and 329:68869 (composer). */}
           {canChat && !pending && <div className={styles.suggestions} role="group" aria-label="추천 요청">
             {c.suggestions.map((item) => <button key={item.label} type="button" onClick={() => { c.setDraft(item.prompt); document.getElementById("report-chat-input")?.focus(); }}>{item.label}</button>)}
           </div>}
           <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); void c.submit(); }}>
+            <div className={styles.box}>
             {c.file && <span className={styles.fileChip}><Image src="/assets/design/report-chat/doc.svg" alt="" width={12} height={12} /><span title={c.file.name}>{c.file.name.normalize("NFC")}</span>
               <button type="button" aria-label={`첨부 파일 ${c.file.name.normalize("NFC")} 빼기`} disabled={Boolean(pending)} onClick={c.clearFile}><Image src="/assets/design/report-chat/x.svg" alt="" width={12} height={12} /></button></span>}
             {c.fileError && <p role="alert" className={styles.fileError}>{c.fileError}</p>}
             <GrowingText id="report-chat-input" rows={1} value={c.draft} maxLength={2000} disabled={!canChat} placeholder="리포트에 대해 무엇이든 물어보세요"
               aria-label="AI에게 질문 (Enter로 보내기, Shift+Enter로 줄바꿈)" onChange={(event) => c.setDraft(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-            <div className={styles.composerFoot}>
+            <div className={styles.boxFoot}>
               <label className={styles.attach} title="파일 첨부 (PDF·이미지·텍스트)">
                 <input type="file" className="sr-only" accept={CHAT_FILE_ACCEPT} disabled={!canChat || Boolean(pending)} aria-label="파일 첨부 (PDF, PNG·JPG, TXT·MD·CSV, 10MB 이하)"
                   onChange={(event) => { c.pickFile(event.target.files?.[0]); event.target.value = ""; }} />
                 <Image src="/assets/design/report-chat/attach.svg" alt="" width={16} height={16} /></label>
+              {pending
+                // preventDefault: React reuses this node as the submit button before the click's default action would resend.
+                ? <button type="button" className={styles.send} aria-label="답변 중지" onClick={(event) => { event.preventDefault(); c.stopChat(); }}><Square /></button>
+                : <button className={styles.send} aria-label="보내기" disabled={!canChat || !c.draft.trim() || (report.questionsLeft < 1 && !unlimited)}><Image src="/assets/design/report-chat/up.svg" alt="" width={16} height={16} /></button>}
+            </div>
+            </div>
+            <div className={styles.composerFoot}>
               {/* RPT-058: a popover menu (Escape and outside clicks close it), opening upward from the composer. */}
               <button ref={dataButton} type="button" className={styles.dataChip} popoverTarget="report-data-menu" aria-haspopup="menu" disabled={!canChat || Boolean(pending)}
                 aria-label={`AI에 보낼 강의 데이터: ${DATA_MODES.find((mode) => mode.value === c.withData)!.label}`} onClick={(event) => {
-                  const box = event.currentTarget.getBoundingClientRect(), menu = document.getElementById("report-data-menu");
-                  if (menu) Object.assign(menu.style, { left: `${Math.max(8, Math.min(box.left, window.innerWidth - 268))}px`, bottom: `${window.innerHeight - box.top + 6}px` });
+                  const box = event.currentTarget.getBoundingClientRect(), menu = document.getElementById("report-data-menu"), zoom = uiZoom();
+                  if (menu) Object.assign(menu.style, { left: `${Math.max(8, Math.min(box.left / zoom, window.innerWidth / zoom - 208))}px`, bottom: `${(window.innerHeight - box.top) / zoom + 6}px` });
                 }}><span>{DATA_MODES.find((mode) => mode.value === c.withData)!.label}</span><Image src="/assets/design/report-chat/chev.svg" alt="" width={12} height={12} /></button>
               <div id="report-data-menu" popover="auto" className={styles.dataMenu} role="menu" aria-label="AI에 보낼 강의 데이터"
                 onToggle={(event) => { if (event.newState === "open") event.currentTarget.querySelector<HTMLElement>("[aria-checked=true]")?.focus(); }}
@@ -236,20 +244,17 @@ export default function ReportEditorPage() {
                 }}>
                 {DATA_MODES.map((mode) => <button key={mode.label} type="button" role="menuitemradio" aria-checked={c.withData === mode.value} onClick={(event) => {
                   c.setWithData(mode.value); event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); dataButton.current?.focus();
-                }}><span aria-hidden="true">{c.withData === mode.value ? "✓" : ""}</span><span><b>{mode.label}</b><small>{mode.hint}</small></span></button>)}
+                }}>{mode.label}</button>)}
               </div>
               <span className={styles.left}>{questionsLabel(report.questionsLeft)}</span>
-              {pending
-                // preventDefault: React reuses this node as the submit button before the click's default action would resend.
-                ? <button type="button" className={styles.send} aria-label="답변 중지" onClick={(event) => { event.preventDefault(); c.stopChat(); }}><Square /></button>
-                : <button className={styles.send} aria-label="보내기" disabled={!canChat || !c.draft.trim() || (report.questionsLeft < 1 && !unlimited)}><Image src="/assets/design/report-chat/up.svg" alt="" width={16} height={16} /></button>}
             </div>
           </form>
         </div>
       </aside>
     </div>
-    {resetOpen && <ConfirmDialog title="새 대화를 시작할까요?" description={`지금까지의 대화가 지워지고 되돌릴 수 없어요. 남은 질문 수(${questionsLabel(report.questionsLeft)})는 그대로예요.`}
-      confirm={{ label: "새 대화", saving: "지우는 중…" }} saving={busy} error="" onClose={() => setResetOpen(false)}
+    {/* Figma 329:69652 */}
+    {resetOpen && <ConfirmDialog compact title="새 대화를 시작할까요?" description={<><b>({questionsLabel(report.questionsLeft)})</b>{"지금까지의 대화가 지워지고 되돌릴 수 없어요.\n남은 질문 수는 그대로예요."}</>}
+      confirm={{ label: "새 대화 시작", saving: "지우는 중…" }} saving={busy} error="" onClose={() => setResetOpen(false)}
       onConfirm={() => void c.reset().then(() => setResetOpen(false))} />}
     {c.exportOpen && <ExportDialog title="리포트 내보내기" subtitle={doc?.title || report.title} onClose={() => c.setExportOpen(false)}
       load={(format, signal) => reportRequest(`/api/admin/reports/${report.id}/export?format=${format}&preview=1`, { signal })}

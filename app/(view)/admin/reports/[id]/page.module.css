@@ -1,8 +1,8 @@
 /* RPT-100/105 (Figma ClassPin 2224:2222): folder sidebar | document canvas box | AI chat box, the boxes radius 16 on the page tint. */
-.root{height:100dvh;display:grid;grid-template-columns:248px minmax(0,1fr);overflow:hidden;background:var(--color-bg-page);color:var(--color-text-primary)}.collapsed{grid-template-columns:72px minmax(0,1fr)}
-.workspace{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}.workspace[data-chat]{grid-template-columns:minmax(0,1fr) 420px}
+.root{height:calc(100 * var(--dvh));display:grid;grid-template-columns:256px minmax(0,1fr);overflow:hidden;background:var(--color-bg-page);color:var(--color-text-primary)}.collapsed{grid-template-columns:64px minmax(0,1fr)}
+.workspace{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}.workspace[data-chat]{grid-template-columns:minmax(0,1fr) 380px}
 .canvas{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--color-border);border-radius:16px;background:var(--color-bg-surface)}
-.missing{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:16px;color:var(--color-text-secondary)}
+.missing{min-height:calc(100 * var(--dvh));display:grid;place-content:center;justify-items:center;gap:16px;color:var(--color-text-secondary)}
 .header{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;border-bottom:1px solid var(--color-border)}
 .header h1{min-width:0;margin:0;font-size:16px;line-height:24px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iconButton{display:grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--color-text-secondary);cursor:pointer}.iconButton:hover:not(:disabled){background:var(--color-bg-subtle)}.iconButton svg{width:18px}.iconButton[aria-expanded=true]{background:var(--color-brand-subtle);color:var(--color-brand)}
@@ -41,50 +41,54 @@
 .paper>:is(.progress,.progressBar,.failed,:global(.btn)){margin-bottom:16px}
 .skeleton{display:grid;gap:12px;margin-top:24px}.skeleton span{height:16px;border-radius:8px;background:var(--color-bg-subtle)}.skeleton span:first-child{width:40%;height:28px}.skeleton span:last-child{width:70%}
 .failed{display:grid;gap:16px;color:var(--color-text-secondary)}.failed p{margin:0;font-size:16px;line-height:26px}.failed div{display:flex;flex-wrap:wrap;gap:12px}
-/* RPT-105: chat panel. */
-.chat{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--color-border);border-radius:16px;background:var(--color-bg-surface)}
-.chatHead{flex:none;display:flex;align-items:center;gap:8px;height:56px;padding:0 12px 0 20px;border-bottom:1px solid var(--color-border)}
-.chatHead h2{display:flex;flex:1;align-items:center;gap:8px;min-width:0;margin:0;font-size:15px;line-height:22px;font-weight:700}.sheetToggle svg{width:16px;color:var(--color-brand)}
-.avatar{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--color-brand-subtle)}
-.chatHead :global(.btn){height:32px;padding:0 12px;font-size:13px}
+/* RPT-105: chat panel (Figma 329:68846). */
+.chat{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--color-border);border-radius:20px;background:var(--color-bg-surface)}
+.chatHead{flex:none;display:flex;align-items:center;gap:8px;height:64px;padding:12px 16px;border-bottom:1px solid var(--color-border)}
+.chatHead h2{display:flex;flex:1;align-items:center;gap:8px;min-width:0;margin:0;font-size:18px;line-height:1.3;letter-spacing:-.005em;font-weight:600}.sheetToggle svg{width:16px;color:var(--color-brand)}
+.newChat{flex:none;padding:4px;border:0;border-radius:6px;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:14px;line-height:1.3;letter-spacing:-.005em;font-weight:600;cursor:pointer}.newChat:hover:not(:disabled){color:var(--color-text-primary)}.newChat:disabled{opacity:.4;cursor:default}.newChat:focus-visible{outline:0;box-shadow:var(--focus)}
+/* The 24px icon sits in a 32px hit area, pulled out so the icon keeps the 16px edge inset. */
+.closeChat{margin-right:-4px}.closeChat[aria-expanded=true]{background:transparent}.closeChat[aria-expanded=true]:hover{background:var(--color-bg-subtle)}
 .sheetToggle{display:none}
 .chatBody{flex:1;min-height:0;display:flex;flex-direction:column}
-.log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:20px 24px}
+.log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:24px;padding:20px 24px}
 .hint{margin:0;color:var(--color-text-tertiary);font-size:13px;line-height:20px}
-.user{align-self:flex-end;max-width:85%;margin:0;padding:10px 14px;border-radius:var(--radius-card);background:var(--color-bg-subtle);font-size:14px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere}
-.answer{font-size:14px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;max-width:min(280px,100%);margin:0;padding:12px;border-radius:12px 12px 0;background:var(--color-bg-subtle);font-size:14px;font-weight:500;line-height:1.3;letter-spacing:-.005em;white-space:pre-wrap;overflow-wrap:anywhere}
+.answer{font-size:14px;line-height:1.4;letter-spacing:-.005em;white-space:pre-wrap;overflow-wrap:anywhere}.answer strong{font-weight:600}
 .streaming::after{content:"▍";margin-left:2px;color:var(--color-brand);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
-.composer{flex:none;display:grid;gap:8px;margin:0 16px 16px;padding:12px 14px;border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-bg-surface);box-shadow:var(--shadow-sm)}.composer:focus-within{box-shadow:var(--focus)}
-.composer textarea{width:100%;max-height:160px;padding:0;border:0;resize:none;field-sizing:content;background:transparent;color:var(--color-text-primary);font:inherit;font-size:14px;line-height:22px}.composer textarea:focus-visible{box-shadow:none}.composer textarea::placeholder{color:var(--color-text-tertiary)}
-.composerFoot{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--color-text-tertiary);font-variant-numeric:tabular-nums}
-.send{flex:none;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:var(--color-brand);color:var(--color-text-inverse);cursor:pointer}.send:hover:not(:disabled){background:var(--color-brand-hover)}.send svg{width:16px}
+/* The input box, then a row under it for the data chip and the question count. */
+.composer{flex:none;display:grid;gap:12px;margin:0 16px 16px}
+.box{display:grid;gap:12px;min-width:0;padding:12px 14px;border:1px solid var(--color-border-strong);border-radius:12px;background:var(--color-bg-surface);box-shadow:0 4px 6px rgb(20 31 56 / 6%)}.box:focus-within{box-shadow:var(--focus)}
+.boxFoot{display:flex;align-items:center;justify-content:space-between;height:32px}
+.composer textarea{width:100%;max-height:160px;padding:0;border:0;resize:none;field-sizing:content;background:transparent;color:var(--color-text-primary);font:inherit;font-size:13px;line-height:1.3;letter-spacing:-.005em}.composer textarea:focus-visible{box-shadow:none}.composer textarea::placeholder{color:var(--pin-neutral-300)}
+.composerFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:18px;color:var(--color-text-tertiary);font-variant-numeric:tabular-nums}
+.send{flex:none;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:var(--color-brand);color:var(--color-text-inverse);cursor:pointer}.send:hover:not(:disabled){background:var(--color-brand-hover)}.send:disabled{opacity:.5;cursor:default}.send svg{width:16px}
 @media(prefers-reduced-motion:reduce){.streaming::after{animation:none}}
 /* RPT-108: under lg the chat box stacks under the canvas (TOC becomes a drawer); under md the chat is a bottom sheet. */
 @media(min-width:768px){.chat:not([data-open=true]){display:none}}
 @media(max-width:1023px){
-  .root{height:auto;min-height:100dvh;overflow:visible}
+  .root{height:auto;min-height:calc(100 * var(--dvh));overflow:visible}
   .workspace,.workspace[data-chat]{grid-template-columns:minmax(0,1fr);padding:12px}
   .canvas{overflow:visible}.header{position:sticky;top:0;z-index:10;border-radius:16px 16px 0 0;background:var(--color-bg-surface)}
   .canvasBody{display:block}
   .toc{position:fixed;top:0;bottom:0;left:0;z-index:20;background:var(--color-bg-surface);box-shadow:var(--shadow-md)}
   .doc{overflow:visible;padding:0 12px 24px}
-  .chat{height:min(640px,80dvh)}
+  .chat{height:min(640px,calc(80 * var(--dvh)))}
 }
 @media(max-width:767px){
   .root,.collapsed{grid-template-columns:64px minmax(0,1fr)}
   .header{flex-wrap:wrap;height:auto;min-height:56px;padding:8px 12px}.actions{gap:6px}.openChat{display:none}
   .paper{padding:24px 16px}.title{font-size:22px;line-height:32px}
   .doc{padding-bottom:88px}
-  .chat{position:fixed;left:0;right:0;bottom:0;z-index:30;height:auto;max-height:85dvh;border-radius:var(--radius-modal) var(--radius-modal) 0 0;box-shadow:var(--shadow-lg)}
-  .chat[data-open=true]{height:85dvh}.chat:not([data-open=true]) .chatBody,.chatHead h2,.closeChat{display:none}
+  .chat{position:fixed;left:0;right:0;bottom:0;z-index:30;height:auto;max-height:calc(85 * var(--dvh));border-radius:var(--radius-modal) var(--radius-modal) 0 0;box-shadow:var(--shadow-lg)}
+  .chat[data-open=true]{height:calc(85 * var(--dvh))}.chat:not([data-open=true]) .chatBody,.chatHead h2,.closeChat{display:none}
   .sheetToggle{display:flex;align-items:center;gap:6px;flex:1;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-text-primary);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
 }
 /* Report export dialog option (shared ExportDialog in app/component). */
 .exportDesign{padding-top:24px}.exportDesign h3{margin:0;font-size:16px;font-weight:700}.exportDesign>div{margin-top:16px;padding:16px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-bg-subtle)}.exportDesign b{font-size:14px}.exportDesign p{margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--color-text-secondary)}
-/* RPT-057..059, Figma ClassPin 2224:2305 and 2224:2313. */
-.suggestions{flex:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 16px 10px}
-.suggestions button{padding:6px 12px;border:1px solid var(--color-border);border-radius:999px;background:var(--color-bg-surface);color:var(--color-text-secondary);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
-.suggestions button:hover{border-color:var(--color-border-strong)}.suggestions button:focus-visible{outline:0;box-shadow:var(--focus)}
+/* RPT-057..059, Figma 329:68862 (suggestions) and 329:68869 (composer). */
+.suggestions{flex:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 16px 16px}
+.suggestions button{padding:6px 12px;border:0;border-radius:999px;background:var(--color-brand-subtle);color:var(--pin-blue-800);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.suggestions button:hover{background:var(--pin-blue-100)}.suggestions button:focus-visible{outline:0;box-shadow:var(--focus)}
 .fileChip{justify-self:start;max-width:100%;display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:var(--color-brand-subtle);color:var(--color-brand);font-size:12px;font-weight:500}
 .fileChip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fileChip button{flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:transparent;cursor:pointer}.fileChip button:focus-visible{outline:0;box-shadow:var(--focus)}
@@ -93,15 +97,13 @@
 .attach:has(input:focus-visible){box-shadow:var(--focus)}.attach:has(input:disabled){opacity:.5;cursor:default}
 .dataChip{flex:0 1 auto;display:flex;align-items:center;gap:6px;min-width:0;padding:6px 10px;border:0;border-radius:999px;background:var(--color-bg-subtle);color:var(--color-text-secondary);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
 .dataChip>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.dataChip img{flex:none}.dataChip:focus-visible{outline:0;box-shadow:var(--focus)}.dataChip:disabled{opacity:.5;cursor:default}
-/* Same look as the player's question-sort menu; positioned on open (fixed, above the composer). */
-.dataMenu{position:fixed;inset:auto;margin:0;width:260px;padding:5px;border:1px solid var(--color-border);border-radius:11px;background:var(--color-bg-surface);box-shadow:var(--shadow-md)}
-.dataMenu:popover-open{display:grid;gap:4px}
-.dataMenu button{display:flex;align-items:flex-start;gap:6px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:var(--color-bg-surface);color:var(--color-text-primary);font:inherit;text-align:left;cursor:pointer}
-.dataMenu button>span:first-child{flex:0 0 16px;color:var(--color-brand);font-weight:700}.dataMenu button>span:last-child{display:grid;gap:2px}
-.dataMenu b{font-size:13px;font-weight:600}.dataMenu small{color:var(--color-text-tertiary);font-size:12px;line-height:16px}
-.dataMenu button:hover,.dataMenu button[aria-checked=true]{background:var(--color-brand-subtle)}.dataMenu button:focus-visible{outline:0;box-shadow:var(--focus)}
-/* The chip gives way first, so attach, the count and send always stay inside a narrow panel. */
-.left{flex:none;margin-left:auto;white-space:nowrap}
+/* Figma 329:69474; positioned on open (fixed, above the chip). The chip itself names the current choice. */
+.dataMenu{position:fixed;inset:auto;margin:0;width:200px;padding:6px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-bg-surface);box-shadow:0 10px 28px rgb(13 26 64 / 16%)}
+.dataMenu:popover-open{display:grid;gap:2px}
+.dataMenu button{width:100%;height:36px;padding:0 12px 0 10px;border:0;border-radius:8px;background:var(--color-bg-surface);color:var(--color-text-primary);font:inherit;font-size:14px;font-weight:500;line-height:1.3;letter-spacing:-.005em;text-align:left;cursor:pointer}
+.dataMenu button:hover{background:var(--color-bg-subtle)}.dataMenu button:focus-visible{outline:0;box-shadow:var(--focus)}
+/* The chip gives way first, so the count always stays inside a narrow panel. */
+.left{flex:none;white-space:nowrap}
 .sentFile{display:flex;align-items:center;gap:4px;margin-bottom:4px;color:var(--color-brand);font-size:12px;font-weight:500;overflow-wrap:anywhere}
 /* Figma ClassPin 2224:2401 (KPI) and 2224:2417 (bars). */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}

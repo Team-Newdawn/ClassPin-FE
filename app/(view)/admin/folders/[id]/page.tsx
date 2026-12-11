@@ -2,28 +2,32 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Folder, Grid2X2, List, MessageCircleQuestion, Trash2, X } from "@/app/component/icon/icons";
+import { Folder, MessageCircleQuestion } from "@/app/component/icon/icons";
 import { AdminSearch } from "@/app/component/control/admin-search";
 
 import { FolderMaterialCard } from "./component/folder-material-card";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
-import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { WorkspaceHeader } from "@/app/component/layout/workspace-header";
 import { useFolderController } from "./controller";
 import styles from "./page.module.css";
 
+import { ConfirmDialog } from "@/app/component/dialog/confirm-dialog";
 import { MaterialUploadDialog } from "@/app/component/dialog/material-upload-dialog";
+import { Toast, useToast } from "@/app/component/layout/toast";
+import { MaterialMoveDialog } from "./component/material-move-dialog";
 
 export default function FolderPage() {
   const {
     t, folderId, folders, ready, uploadOpen, closeUpload, view, setView, sidebarOpen, toggleSidebar,
+    sort, setSort, isPinned, togglePin, openMove, requestStart,
     query, setQuery,
-    movingId, moveError, deleteTarget, deletingSession, deleteError,
+    movingId, moveError, moveTarget, closeMove, startTarget, starting, startError, closeStart, confirmStart, deleteTarget, deletingSession, deleteError,
     folder, scopedSessions,
     visibleSessions, requestUpload, move, openDelete, closeDelete, confirmDelete
   } = useFolderController();
- const materialCards = visibleSessions.map((session) => <FolderMaterialCard key={session.id} session={session} folders={folders} view={view} moving={movingId === session.id} onMove={(nextFolderId) => void move(session.id, nextFolderId)} onDelete={() => openDelete(session)} />);
+  const [toast, showToast] = useToast();
+  const materialCards = visibleSessions.map((session) => <FolderMaterialCard key={session.id} session={session} view={view} pinned={isPinned(session.id)} moving={movingId === session.id} onPin={() => togglePin(session)} onMove={() => openMove(session)} onDelete={() => openDelete(session)} onStart={() => requestStart(session)} />);
 
   if (!ready) return <LoadingScreen />;
 
@@ -31,8 +35,8 @@ export default function FolderPage() {
     return (
       <main className={`${styles.root} folder-workspace`}>
         <WorkspaceHeader />
-        <div className="admin-page folder-page">
-          <Link className="folder-breadcrumb" href="/admin/dashboard"><ArrowLeft />{t("folders.backDashboard")}</Link>
+        <div className="admin-page">
+          <Link className={styles.back} href="/admin/dashboard" aria-label={t("folders.backDashboard")} title={t("folders.backDashboard")}><Image src="/assets/design/folder/back.svg" alt="" width={32} height={32} /></Link>
           <div className="panel folder-empty"><Folder /><h1>{t("folders.notFound")}</h1><p>{t("folders.notFoundHint")}</p></div>
         </div>
       </main>
@@ -40,45 +44,58 @@ export default function FolderPage() {
   }
 
   return (
-    <main className={`${styles.root} folder-workspace folder-dashboard-shell folder-detail-shell ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
+    <main className={`${styles.root} folder-workspace folder-dashboard-shell ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
       <FolderTreeSidebar folders={folders} open={sidebarOpen} activeFolderId={folderId} onToggle={toggleSidebar} />
       <div className="folder-dashboard-content">
 
-        <div className="admin-page folder-page">
+        <div className="admin-page">
 
 
-        <header className="folder-page-head">
-          <Link className="folder-breadcrumb" href="/admin/dashboard"><ArrowLeft />{t("folders.backDashboard")}</Link>
-          <div className="page-head">
-            <div><h1>{folder.name}</h1><p>{t("folders.materialCount", { count: scopedSessions.length })}</p></div>
-            <div className="folder-detail-actions">
-              <AdminSearch className="folder-detail-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("materials.search")} />
-              <button type="button" className="btn primary folder-detail-upload-button" onClick={requestUpload}><Image src="/assets/icons/upload_icon.svg" alt="" width={24} height={17} />{t("materials.upload")}</button>
-            </div>
+        <header className="page-head">
+          <div className={styles.title}>
+            <Link className={styles.back} href="/admin/dashboard" aria-label={t("folders.backDashboard")} title={t("folders.backDashboard")}><Image src="/assets/design/folder/back.svg" alt="" width={32} height={32} /></Link>
+            <h1>{folder.name}</h1>
+          </div>
+          <div className={styles.actions}>
+            <AdminSearch className="folder-detail-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("materials.search")} />
+            <button type="button" className={`${styles.pillButton} ${styles.upload}`} onClick={requestUpload}><Image src="/assets/design/dashboard/upload.svg" alt="" width={20} height={20} />{t("materials.upload")}</button>
           </div>
         </header>
 
         {moveError && <div className="session-folder-error" role="alert">{moveError}</div>}
 
           <section id="folder-materials-panel">
-            <div className="folder-toolbar">
-              <div className="view-toggle" role="group" aria-label={t("folders.viewMode")}>
-                <button type="button" className={view === "grid" ? "active" : ""} aria-pressed={view === "grid"} title={t("folders.gridView")} onClick={() => setView("grid")}><Grid2X2 /><span>{t("folders.gridView")}</span></button>
-                <button type="button" className={view === "list" ? "active" : ""} aria-pressed={view === "list"} title={t("folders.listView")} onClick={() => setView("list")}><List /><span>{t("folders.listView")}</span></button>
+            <div className={styles.listHeader}>
+              <h2>{t("materials.lectureMaterials")} <span>{visibleSessions.length}</span></h2>
+              <div className={styles.listControls}>
+                <select className={styles.sort} value={sort} onChange={(event) => setSort(event.target.value as "recent" | "name")} aria-label={t("materials.sort")}>
+                  <option value="recent">{t("folders.sortRecent")}</option><option value="name">{t("folders.sortName")}</option>
+                </select>
+                <div className={styles.viewToggle} role="group" aria-label={t("folders.viewMode")}>
+                  {(["grid", "list"] as const).map((mode) => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)} title={t(mode === "grid" ? "folders.gridView" : "folders.listView")}><Image src={`/assets/design/dashboard/${mode}.svg`} alt={t(mode === "grid" ? "folders.gridView" : "folders.listView")} width={20} height={20} /></button>)}
+                </div>
               </div>
             </div>
 
-            <div className="folder-material-workspace">
+            <div>
               {visibleSessions.length ? (
-                <div className={view === "list" ? "folder-material-list" : "folder-materials grid"}>
- {view === "list" ? <><div className="material-table-scroll" onScroll={(event) => event.currentTarget.querySelectorAll("details[open]").forEach((menu) => menu.removeAttribute("open"))}><table className="material-table" aria-label={t("folders.materialTab")}><thead><tr><th scope="col">{t("folders.materialTab")}</th><th scope="col">{t("common.slide")}</th><th scope="col">{t("common.question")}</th><th scope="col">{t("folders.lastLecture")}</th><th scope="col"><span className="sr-only">{t("folders.startLive")}</span></th></tr></thead><tbody>{materialCards}</tbody></table></div><button type="button" className="material-list-upload" onClick={requestUpload}>{t("folders.uploadHere")}</button></> : materialCards}
- </div>
+                view === "list" ? (
+                  <div className={styles.materialList}>
+                    <div className={styles.tableScroll} onScroll={(event) => event.currentTarget.querySelectorAll("details[open]").forEach((menu) => menu.removeAttribute("open"))}>
+                      <table className={styles.materialTable} aria-label={t("materials.lectureMaterials")}>
+                        <colgroup><col /><col style={{ width: 160 }} /><col style={{ width: 100 }} /><col style={{ width: 100 }} /><col style={{ width: 160 }} /><col style={{ width: 240 }} /><col style={{ width: 56 }} /></colgroup>
+                        <thead><tr><th scope="col">{t("folders.materialTab")}</th><th scope="col">{t("folders.pin")}</th><th scope="col">{t("common.slide")}</th><th scope="col">{t("common.question")}</th><th scope="col">{t("folders.updated")}</th><th scope="col"><span className="sr-only">{t("folders.startLive")}</span></th><th scope="col"><span className="sr-only">{t("folders.folderActions")}</span></th></tr></thead>
+                        <tbody>{materialCards}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : <div className={styles.materialGrid}>{materialCards}</div>
               ) : (
                 <div className="panel folder-empty">
                   <MessageCircleQuestion />
                   <b>{scopedSessions.length ? t("materials.noMatch") : t("materials.none")}</b>
                   <span>{scopedSessions.length ? t("materials.changeSearch") : t("folders.emptyFolderHint")}</span>
-                  {!scopedSessions.length && <button type="button" className="btn primary folder-detail-upload-button" onClick={requestUpload}><Image src="/assets/icons/upload_icon.svg" alt="" width={24} height={17} />{t("materials.upload")}</button>}
+                  {!scopedSessions.length && <button type="button" className={`${styles.pillButton} ${styles.upload}`} onClick={requestUpload}><Image src="/assets/design/dashboard/upload.svg" alt="" width={20} height={20} />{t("materials.upload")}</button>}
                 </div>
               )}
             </div>
@@ -86,24 +103,13 @@ export default function FolderPage() {
         </div>
       </div>
 
-      {deleteTarget && (
-        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDelete(); }}>
-          <section className="delete-slide-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-material-title" aria-describedby="delete-material-description" onKeyDown={(event) => { if (event.key === "Escape") closeDelete(); }}>
-            <button type="button" className="modal-close" disabled={deletingSession} onClick={closeDelete} aria-label={t("folders.cancel")}><X /></button>
-            <span className="delete-slide-icon"><Trash2 /></span>
-            <h2 id="delete-material-title">{t("materials.deleteTitle")}</h2>
-            <p id="delete-material-description">{t("materials.deleteDescription", { title: deleteTarget.title })}</p>
-            {deleteTarget.slides[0] && <div className="delete-slide-preview"><SlideCanvas slide={deleteTarget.slides[0]} compact /><span>{deleteTarget.fileName}</span></div>}
-            <div className="delete-slide-warning"><b>{t("materials.deleteWarning")}</b><span>{t("materials.deleteData", { slides: deleteTarget.slides.length, questions: deleteTarget.questions.length })}</span></div>
-            {deleteError && <div className="login-error" role="alert">{deleteError} {t("common.tryAgain")}</div>}
-            <div className="delete-slide-actions">
-              <button type="button" className="btn secondary" disabled={deletingSession} onClick={closeDelete}>{t("folders.cancel")}</button>
-              <button type="button" className="btn destructive" disabled={deletingSession} onClick={() => void confirmDelete()}>{deletingSession ? <><span className="spinner" />{t("materials.deleting")}</> : <><Trash2 />{t("materials.deleteConfirm")}</>}</button>
-            </div>
-          </section>
-        </div>
-      )}
-      {uploadOpen && <MaterialUploadDialog folderId={folderId} onClose={closeUpload} />}
+      {deleteTarget && <ConfirmDialog title={t("materials.deleteTitle", { title: deleteTarget.title })} confirm={{ label: t("common.delete"), saving: t("materials.deleting") }}
+        saving={deletingSession} error={deleteError} onClose={closeDelete} onConfirm={() => void confirmDelete()} />}
+      {moveTarget && <MaterialMoveDialog session={moveTarget} folders={folders} saving={movingId === moveTarget.id} error={moveError} onClose={closeMove} onMove={(nextFolderId) => void move(moveTarget.id, nextFolderId)} />}
+      {startTarget && <ConfirmDialog tone="primary" title={t("folders.startTitle")} description={t("folders.startDescription")} confirm={{ label: t("folders.startConfirm"), saving: t("folders.startingLive") }}
+        saving={starting} error={startError} onClose={closeStart} onConfirm={() => void confirmStart()} />}
+      {uploadOpen && <MaterialUploadDialog folderId={folderId} onClose={closeUpload} onUploaded={showToast} />}
+      <Toast message={toast} />
     </main>
   );
 }

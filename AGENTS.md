@@ -1,76 +1,63 @@
 # Project Agent Instructions
 
-## Mandatory Ponytail workflow
+## Workflow
 
-For every task that involves planning, designing, implementing, fixing,
-refactoring, or reviewing code in this repository:
+1. Before planning, designing, implementing, fixing, refactoring, or reviewing
+   code, run `/ponytail ultra` and keep it on through implementation. Use
+   another level only when the user asks for it in that session.
+2. If ultra judgement says the requested scope should be cut, say so first in
+   one line and wait for the user's decision. Never narrow a request on your own.
+3. Before changing product code, read the project memory below, `DESIGN.md`, and
+   the PRD and approved documents for the affected path in
+   `docs/document-manifest.json`. Implement only approved behavior and keep
+   their security, data, accessibility, and verification constraints. If the code
+   needs a decision those documents do not cover, update and approve the
+   document first.
+4. When a task changes both design and behavior, finish the design (markup,
+   `*.module.css`, tokens, copy per `DESIGN.md`) before the behavior (state,
+   handlers, services, API calls). Do not mix the two in one step.
+5. Finish with the minimum completion gate below.
 
-1. Use the globally installed `ponytail` skill before planning or design begins,
-   and keep it active in `ultra` mode through implementation. Always run
-   `/ponytail ultra` (never `lite` or `full`) unless the user explicitly asks for
-   a different level in that session.
-2. Ultra means YAGNI extremist: deletion before addition, ship the smallest thing
-   that works and challenge the rest of the requirement in the same response.
-3. Read and trace the affected code path end to end before choosing a solution.
-   Apply Ponytail's ladder: avoid speculative work, reuse existing code, prefer
-   standard-library and native platform features, reuse installed dependencies,
-   and only then add the minimum code that works.
-4. Do not simplify away explicit requirements, trust-boundary validation,
-   data-loss prevention, error handling, security, accessibility, or the smallest
-   runnable check required for non-trivial logic.
-5. If ultra judgement says the requested scope should be cut, say so first in one
-   line and wait for the user's decision. Never narrow a request on your own.
-6. Before claiming an implementation is complete, use `ponytail-review` on the
-   final diff, apply safe in-scope simplifications, and run the relevant checks.
+If the `ponytail` or `ponytail-review` skill is unavailable, report that before
+changing code.
 
-If either required skill is unavailable, report that before making code changes.
+## Tools and tokens
 
-## Token budget: which tool does which job
+- **Serena for code files.** Discover with `get_symbols_overview` ->
+  `find_symbol` (`include_body` only when needed) -> `find_referencing_symbols`.
+  Edit with `replace_symbol_body`, `insert_before_symbol`/`insert_after_symbol`,
+  and `replace_in_files`. Never `Read` a code file for discovery, never `Edit` a
+  file located through Serena, and never re-read to confirm a Serena edit.
+  `Grep`/`Glob` are fine for discovery. Non-code files (`*.md`, `*.json`,
+  migrations) use `Read`/`Edit`.
+- **Headroom compresses tool output automatically.** Call
+  `mcp__headroom__headroom_retrieve` only when a `hash=...` marker hid something
+  the task needs. Never call `headroom_compress` by hand.
+- **Size the task, then split it across subagents.** Pick each subagent's
+  model and reasoning effort by the size of its part:
+  - Small (lookup, one-file or mechanical edit, running checks): smallest
+    model (e.g. Haiku), low effort, or do it inline.
+  - Medium (a few files following an existing pattern): mid model (e.g.
+    Sonnet), medium effort.
+  - Large (cross-layer change, security/data boundary, unclear root cause,
+    final review): strongest model (e.g. Opus), high effort.
+  Keep planning and the final judgement in the main agent. Give each subagent a
+  self-contained brief and ask for a short result. Launch independent
+  subagents together in one message.
+- **Batch independent tool calls into one message.** Every round-trip re-sends
+  the whole conversation.
+- **Keep the prompt prefix stable.** `CLAUDE.md`, `AGENTS.md`, and `DESIGN.md`
+  stay cheap only while the provider cache holds them. Edit them when a rule
+  changes, never to take notes.
 
-Three tools, three non-overlapping jobs. Use each only for its job.
-
-- **Serena owns input tokens.** For code files: `get_symbols_overview` ->
-  `find_symbol` (`include_body` only when you must read it) ->
-  `find_referencing_symbols`. Never `Read` a code file for discovery and never
-  `Edit` one you located through Serena; edit with `replace_symbol_body`,
-  `insert_before_symbol` / `insert_after_symbol`, and `replace_in_files` for
-  sub-symbol spans or the same change across files. Serena results are
-  authoritative: do not re-read a file to confirm an edit landed. `Grep`/`Glob` stay
-  allowed for discovery only; the follow-up read or reference search goes through
-  Serena. Non-code files (`*.md`, `*.json`, migrations) keep using `Read`/`Edit`.
-- **Ponytail ultra owns output tokens.** Fewest files, shortest working diff,
-  deletion before addition, no unrequested prose. Explanation the user asked for is
-  not debt; give it in full.
-- **Headroom owns what is left, automatically.** The `headroom wrap` proxy
-  compresses large tool outputs in flight and leaves a `hash=...` marker. Call
-  `mcp__headroom__headroom_retrieve` only when a marker hid something the task
-  actually needs. Do not call `headroom_compress` by hand: passing content as an
-  argument means you already paid for it, and the proxy covers tool output.
-  `headroom_stats` is for reporting, not for routine work.
-
-Two cross-cutting rules, in order of impact:
-
-1. **Batch independent tool calls into one message.** Every extra round-trip
-   re-sends the whole conversation, so batching is the largest single lever. Serena
-   applies batched calls serially, so they cannot race.
-2. **Keep the prompt prefix stable.** `CLAUDE.md`, `AGENTS.md` and `DESIGN.md` are
-   re-sent on every request and are only cheap while the provider cache holds them,
-   which is why Headroom refuses to compress that frozen prefix. Edit these files
-   when a rule changes, never to take notes.
-
-## Weak Harness: project memory
-
-Read this section and `DESIGN.md` before editing product code. It is the short,
-repository-local context needed to continue work in a fresh session.
+## Project memory
 
 ### What this project is
 
 Pin Class is a desktop-first lecture interaction product. A Google-authenticated
 instructor organizes uploaded PDF/PPT/PPTX decks, runs a live slide player, and
 answers location-anchored student questions. Students enter through a public join
-code and use an anonymous Supabase session. The sibling `/pin` route is a feedback
-campaign product; do not mix its campaign types or UI into the Pin Class `/admin`
-flow unless a task explicitly spans both products.
+code and use an anonymous Supabase session.
 
 ### Runtime and data boundaries
 
@@ -99,6 +86,10 @@ flow unless a task explicitly spans both products.
 - Providers are composed in `app/layout.tsx`: language, auth, then session store.
 - Instructor path: `/login` -> Google OAuth -> `/auth/callback` -> `/admin/dashboard`.
 - Public participant path: `/join/[code]`; never place it behind the admin guard.
+- Folder join code (spec `docs/lecture-roles-and-remote.md` §3, 2026-12-11): files in a folder share
+  `session_folders.join_code`; unfiled files keep the lecture code. `/join/[code]` first asks the FE-owned RPC
+  `ohpin_join_target` which lecture the code leads to now (the folder's shown lecture; without one, the folder's LIVE
+  lecture, latest start), waits when that is not live, and asks again on a `moved` signal. Old lecture codes keep working.
 - Admin guard lives in `app/(view)/admin/layout.tsx` and must fail closed when Supabase is
   configured. Local demo mode may remain available when credentials are absent.
 - `app/_controller/provider/session-store.tsx` is the UI boundary. In Supabase mode Postgres is
@@ -141,6 +132,9 @@ flow unless a task explicitly spans both products.
 - PDF/PPT/PPTX source uploads accept up to 1 GiB. In Supabase mode the browser
   uses resumable Storage upload and `/api/convert` receives only the owner-scoped
   source path; do not send large source bytes through Cloud Run request bodies.
+- The upload dialog (Figma 329:62990, 2026-12-11) takes at most 3 files at a time. A chosen file uploads and converts at
+  once, but becomes a material only when "올리기" saves it to the chosen folder; removing a row or stopping the dialog
+  deletes that file's uploaded source and page images.
 - Source PDFs are read through `GET /api/pdf?path=…` with the requester's JWT, never
   through per-participant signed URLs. Slides show server-rendered page images from
   `GET /api/pdf/page?path=…&page=…&w=640|1920`: the owner's browser renders each page
@@ -149,10 +143,12 @@ flow unless a task explicitly spans both products.
   the 2 GB EC2 host; never add server-side warm-up or memory-heavy renderers there). Other
   pdf.js use stays limited to local blob PDFs and export previews. Both routes keep the live-only RLS gate on every request; do not add a
   service-role bypass or long browser cache.
-- Opening a material shows the live player. Its folder rail can collapse, its right
-  question panel can resize, and speaker notes sit below the slide.
-- New materials start not live. The folder's start button only opens the player;
-  the player's own start/end button changes LIVE state.
+- Opening a material shows the live player (Figma 329:64779, 2026-12-10): a header with a
+  file switcher for the folder's materials (no left folder rail), the slide with a filmstrip
+  below, and a resizable right sidebar with tabs for live questions and speaker notes.
+- New materials start not live. In the folder, "강의실 입장" opens lecture management
+  (`?mode=prepare`); the ▶ button asks to start, and "예" sets LIVE then opens the player
+  (decided 2026-12-10); on a file that is already LIVE it opens the player at once, without asking (2026-12-11). The player's own start/end button also changes LIVE state.
 - Leaving a LIVE player inside the app ends the lecture after 60 minutes unless
   that tab returns or another tab still holds its `player:{id}` or
   `presentation:{id}` Web Lock (browser timer, temporary; closing the tab keeps
@@ -176,8 +172,17 @@ flow unless a task explicitly spans both products.
 - Lecture preparation toggles `allow_question_reactions` (empathy button) and
   `allow_emoji_reactions` (emoji tools and reactions); the join page hides each
   control when it is off.
-- On the join page, clicking a question card moves to its slide and shows only that
-  PIN; other participants' PINs show only while `showQuestionPins` is on.
+- On the join page (Figma 329:70240, 2026-12-10) the slide shows the current slide's PINs:
+  the participant's own always, other participants' only while `showQuestionPins` is on.
+  A bottom sheet titled "PIN 리스트" fills the space under the slide and its controls and drags up to 80%.
+  Selecting a question card or a PIN moves to its slide, enlarges that PIN, dims the
+  others, and the sheet becomes "선택한 PIN" with only that question; a PIN cluster
+  lists its questions there. A round button opens the "PIN 남기기" sheet (Figma
+  329:70886): an optional nickname (max 20 characters; blank means anonymous) and the
+  question text. A one-second toast at the top confirms a submitted PIN. The nickname
+  is sent as `authorName` and read back as `author_name`; the backend stores it only
+  after the handover in `docs/ohpin-figma-ui-redesign.md` ships, and until then the
+  submit falls back to anonymous.
 - A right-panel question item only selects its slide, dims the slide, and highlights
   and enlarges its PIN in blue, expanding its cluster if needed. Only clicking a PIN opens the detail dialog; a PIN cluster opens
   a popover (AI summary + questions); a popover item enlarges and raises its PIN,
@@ -185,9 +190,7 @@ flow unless a task explicitly spans both products.
   resolve actions live in that dialog, never inline in the right panel.
 - While live questions are enabled, the presentation starts PIN reveal afresh on
   every slide visit and advances one second after every PIN is visible. PIN-free
-  slides retain the three-second fallback. A new positioned question immediately
-  jumps to its slide and restarts that slide's full reveal cycle with the new PIN,
-  including when it arrives on the current slide. PIN reveal and automatic movement
+  slides retain the three-second fallback. New positioned questions highlight on the current slide only and never navigate the presentation. PIN reveal and automatic movement
   pause while a question detail dialog is open; changing slides closes that dialog.
 - Only the first presentation window opened in a browser (Web Locks) writes the live
   slide. Later windows behave like the participant page: they follow the live slide,
@@ -197,12 +200,10 @@ flow unless a task explicitly spans both products.
 - The live/stop state must be visually and textually explicit. The filmstrip has a
   visible horizontal scrollbar, marks the active slide with a blue border, offers
   slide deletion from a per-thumbnail menu, and ArrowLeft/ArrowRight navigate
-  slides except while the user is editing text or another form control. Speaker
-  notes default to two lines; dragging their top handle up grows them and shrinks
-  the slide.
-- Keep the stage toolbar at a stable minimum height while the question panel is
+  slides except while the user is editing text or another form control.
+- Keep the player header at a stable minimum height while the question panel is
   resized; above the stacked breakpoint preserve at least 400px for the stage, and
-  truncate its title/sync copy before allowing it to overlap the actions or canvas.
+  truncate the file title before allowing it to overlap the header actions.
 - Question types are hidden everywhere (temporary): participants submit the
   lecture's first enabled category; BE/DB still require `category`.
 - The presentation remote (`/remote#token`, public, no login; spec
@@ -211,6 +212,18 @@ flow unless a task explicitly spans both products.
   "in use"; it moves `current_page` one step via `ohpin_remote_control` only while
   LIVE. Reissuing or leaving LIVE revokes it. Never show its link on the projected
   presentation.
+- Lecture state is per file (LRR-038, 2026-12-11): files in a folder share only the join code and the folder's shown
+  lecture. Switching files never starts or ends a lecture, and each LIVE elapsed time counts from that lecture's own
+  `started_at`; a folder may hold several LIVE files. The folder page shows a `LIVE` badge on every live file; its ▶
+  opens a live file at once and asks before starting any other file.
+- The folder's shown lecture (`session_folders.shown_lecture_id`, LRR-033/034) is what the player, the presentation and
+  `/join` all follow. Only the store's `showLecture` writes it: opening a file's player (not lecture preparation), the
+  presenter window's file list, and every LIVE start. It then sends the payload-free `moved` event on the old and new
+  `lecture-reactions:{id}` topics; receivers never trust the signal and re-read the DB (instructor windows read the
+  column, participants re-ask the RPC after 0-5 s jitter). Add no new channel for this.
+- Realtime channels: `client.channel(topic)` returns an existing channel object for the same topic. Never create a
+  throwaway channel to send (send by REST when not subscribed), and keep signal handlers stable so a topic is not
+  re-subscribed while its old channel is still leaving.
 - Do not restore the text-slide creator. Existing image slide append/delete behavior
   remains supported.
 - Preserve accessible names, focus-visible behavior, semantic tabs/switches, and
@@ -229,6 +242,11 @@ flow unless a task explicitly spans both products.
 - Visual rules and responsive behavior: route and component `*.module.css` files;
   `app/globals.css` owns only tokens and shared primitives. Reuse tokens from
   `DESIGN.md`, and do not introduce direct hex colors when a semantic token exists.
+- Desktop scale: Figma desktop numbers assume a 1920px-wide screen. `app/_design-system/tokens.css` zooms
+  `html` for `[data-desktop-ui]` pages (admin layout, login) to 110% of window width / 1920 (never under 80%; 100% from 1746px
+  and at 1024px or less; decided 2026-12-10); audience and remote pages are not zoomed. In CSS for those pages and shared components write
+  `calc(100 * var(--dvh))` (also `--vw`, `--vh`), never raw `100dvh`; divide pointer, `getBoundingClientRect`, and
+  `innerWidth` values by `uiZoom()` (`app/component/layout/ui-zoom.ts`) before writing them to `style` px.
 - Shared statistics: `app/_model/material/stats.ts`. Keep aggregation functions pure and testable.
 - The retired `/pin` feedback runtime must not be restored. Its historical
   database and Storage contracts remain migration history unless a task explicitly
@@ -241,19 +259,10 @@ flow unless a task explicitly spans both products.
    `npm run supabase:reset` only when the change adds an FE migration.
 3. Run the smallest targeted Node test for any new non-trivial pure logic.
 4. Exercise login redirect, folder open, grid/list switch, material
-   open, panel collapse/resize, note save, scrollbar, and keyboard slide navigation
+   open, panel resize, note save, scrollbar, and keyboard slide navigation
    in the child workspace browser.
-5. Run `ponytail-review` on the final diff, apply safe simplifications, then repeat
+5. Run `ponytail-review` on the final diff, apply safe in-scope simplifications, then repeat
    the relevant checks before claiming completion.
-
-## Document-based changes
-
-Before changing product code, read the PRD and the approved documents relevant
-to the affected path in `docs/document-manifest.json`. Implement only the
-approved behavior and preserve their security, data, accessibility, and
-verification constraints. If the code requires a decision those documents do
-not cover, update and approve the document before continuing. No generated
-context lock, hook, package lock, or document-driven harness is required.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -78,7 +78,14 @@ export const CLASS_FOLDER_NAME_MAX = 80;
 const CLASS_FOLDER_COLOR_COUNT = 6;
 export const CLASS_FOLDER_DEFAULT_COLOR_INDEX = 2;
 export const CLASS_UNFILED_COLOR_INDEX = 0;
-export const CLASS_FOLDER_COLOR_OPTIONS = [2, 3, 1, 0] as const;
+// Picker order follows the design palette: Blue, Indigo, Purple, Dark Gray, Mist Gray, Light Gray (see --folder-N tokens).
+export const CLASS_FOLDER_COLOR_OPTIONS = [2, 3, 4, 1, 0, 5] as const;
+/** CSS variables for one folder color: fill (`--folder`) and the text/icon tone that stays readable on it. */
+export const folderColorStyle = (index: number) => ({
+  "--folder": `var(--folder-${index})`,
+  "--folder-ink": index === 5 ? "var(--color-text-primary)" : "var(--color-text-inverse)",
+  "--folder-icon": index === 5 ? "brightness(0) opacity(.55)" : "opacity(1)",
+}) as Record<string, string>;
 export const CLASS_FOLDER_PURPOSES = ["qa", "feedback", "education", "brainstorming", "other"] as const;
 export type ClassFolderPurpose = typeof CLASS_FOLDER_PURPOSES[number];
 export const CLASS_FOLDER_DEFAULT_PURPOSE: ClassFolderPurpose = "qa";
@@ -178,6 +185,8 @@ export interface Question {
   category: QuestionCategory;
   marker: QuestionMarker;
   text: string;
+  /** Participant nickname (max 20 characters); null or missing means anonymous. Cards show the initial avatar and name only when present. */
+  authorName?: string | null;
   status: QuestionStatus;
   answer?: string;
   /** 공개 참여자 조회에서만 계산된다. 작성자 UUID 자체는 노출하지 않는다. */
@@ -189,7 +198,7 @@ export interface Question {
 
 type QuestionAnchor = Pick<Question, "anchorKind" | "x" | "y" | "width" | "height" | "path">;
 
-export type ParticipantQuestionInput = Pick<Question, "slideIndex" | "category" | "marker" | "text"> & {
+export type ParticipantQuestionInput = Pick<Question, "slideIndex" | "category" | "marker" | "text" | "authorName"> & {
   anchorKind: "point";
   x: number;
   y: number;
@@ -206,6 +215,8 @@ export function isParticipantPointAnchor(anchor: QuestionAnchor) {
 }
 
 export interface ClassSession {
+  /** Only instructor data, including freshly created materials, carries this marker. */
+  instructorView?: true;
   id: string;
   folderId: string | null;
   courseId?: string;

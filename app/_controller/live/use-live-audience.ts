@@ -97,7 +97,7 @@ export function useLiveAudienceCount(lectureId: string | null, live: boolean) {
         seen.add(id);
       }
       recount();
-    }, (error) => console.error("Audience count channel failed", error)).then((stop) => {
+    }, (error) => console.error("Audience count channel failed", error), [], () => active).then((stop) => {
       if (!active) return stop();
       close = stop;
       recount(); // 다시 LIVE를 열면 지난 회차 값을 지운다.

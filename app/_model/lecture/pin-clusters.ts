@@ -56,3 +56,7 @@ export function clusterPins<T extends PinPoint>(pins: readonly T[], width: numbe
   }
   return groups.map((group) => group.pins);
 }
+
+/** 청중 화면 슬라이드의 PIN: 내 질문은 항상, 다른 참여자 질문은 강사가 질문 핀 공개(`showQuestionPins`)를 켠 동안만 보인다. */
+export const visibleJoinPins = <T extends { isMine: boolean }>(questions: readonly T[], showOthers: boolean) =>
+  questions.filter((question) => showOthers || question.isMine);

@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useSessions } from "@/app/_controller/provider/session-store";
 
 import { summarizeFolders, type FolderSummary } from "@/app/_model/material/stats";
-import { normalizeClassFolderColorIndex, CLASS_FOLDER_DEFAULT_COLOR_INDEX, CLASS_FOLDER_DEFAULT_PURPOSE, CLASS_UNFILED_COLOR_INDEX, type ClassFolder, type ClassFolderPurpose } from "@/app/_model/core/types";
+import { normalizeClassFolderColorIndex, CLASS_FOLDER_DEFAULT_PURPOSE, CLASS_UNFILED_COLOR_INDEX, type ClassFolder } from "@/app/_model/core/types";
 
 import { useAuth } from "@/app/_controller/provider/auth-context";
 import { useBrowserPreferences } from "@/app/_controller/workspace/use-browser-preferences";
+import { useToast } from "@/app/component/layout/toast";
 export const UNFILED_ID = "unfiled";
 
 export function useDashboardController() {
@@ -16,21 +17,16 @@ export function useDashboardController() {
   const { profile } = useAuth();
   const [view, setView] = useState<"grid" | "list">("grid");
   const [sort, setSort] = useState<"recent" | "name">("recent");
-  const { folders, sessions, createFolder, updateFolder, deleteFolder, deleteSession, ready } = useSessions();
+  const { folders, sessions, updateFolder, deleteFolder, deleteSession, ready } = useSessions();
   const [folderPreferences, saveFolderPreferences] = useBrowserPreferences<Record<string, { pinned?: boolean; colorIndex?: number }>>("folders");
   const [folderToDelete, setFolderToDelete] = useState<FolderSummary | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [folderEditor, setFolderEditor] = useState(false);
-  const [folderName, setFolderName] = useState("");
-  const [folderColorIndex, setFolderColorIndex] = useState(CLASS_FOLDER_DEFAULT_COLOR_INDEX);
-  const [folderPurpose, setFolderPurpose] = useState<ClassFolderPurpose>(CLASS_FOLDER_DEFAULT_PURPOSE);
-  const [folderPurposeLabel, setFolderPurposeLabel] = useState("");
   const [query, setQuery] = useState("");
-  const [folderError, setFolderError] = useState<string | null>(null);
-  const [savingFolder, setSavingFolder] = useState(false);
   const [deletingFolderId, setDeletingFolderId] = useState<string | null>(null);
   const [folderActionError, setFolderActionError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [toast, setToast] = useToast();
 
   const summaries = useMemo(() => summarizeFolders(folders, sessions, {
     id: UNFILED_ID,
@@ -46,35 +42,7 @@ export function useDashboardController() {
 
 
 
-  const submitFolder = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!folderEditor) return;
-    setFolderError(null);
-    setSavingFolder(true);
-    try {
-      const input = { name: folderName, colorIndex: folderColorIndex, purpose: folderPurpose, purposeLabel: folderPurposeLabel };
-      await createFolder(input);
-      setFolderName("");
-      setFolderEditor(false);
-    } catch {
-      setFolderError(t("folders.createError"));
-    } finally {
-      setSavingFolder(false);
-    }
-  };
-
-  const openFolderEditor = () => {
-    setFolderError(null);
-    setFolderName("");
-    setFolderColorIndex(CLASS_FOLDER_DEFAULT_COLOR_INDEX);
-    setFolderPurpose(CLASS_FOLDER_DEFAULT_PURPOSE);
-    setFolderPurposeLabel("");
-    setFolderEditor(true);
-  };
-
-  const closeFolderEditor = () => {
-    if (!savingFolder) setFolderEditor(false);
-  };
+  const onFolderCreated = (folder: ClassFolder) => setToast(t("folders.createdToast", { name: folder.name }));
 
   const changeFolderAppearance = (folder: FolderSummary, patch: { pinned?: boolean; colorIndex?: number }) => {
     setFolderActionError(null);
@@ -89,6 +57,7 @@ export function useDashboardController() {
     try {
       if (contents) for (const session of sessions.filter((item) => item.folderId === folderToDelete.id)) await deleteSession(session.id);
       await deleteFolder(folderToDelete.id);
+      setToast(t("folders.deletedToast", { name: folderToDelete.name }));
       setFolderToDelete(null);
     } catch (error) {
       console.error("Class folder deletion failed", error);
@@ -104,28 +73,19 @@ export function useDashboardController() {
     uploadOpen,
     closeUpload: () => setUploadOpen(false),
     folderEditor,
-    folderName,
-    setFolderName,
-    folderColorIndex,
-    setFolderColorIndex,
-    folderPurpose,
-    setFolderPurpose,
-    folderPurposeLabel,
-    setFolderPurposeLabel,
     query,
     setQuery,
-    folderError,
-    savingFolder,
     deletingFolderId,
     folderActionError, setFolderActionError,
     sidebarOpen,
     toggleSidebar: () => setSidebarOpen((open) => !open),
     requestUpload: () => setUploadOpen(true),
-    submitFolder,
-    openFolderEditor,
-    closeFolderEditor,
+    openFolderEditor: () => setFolderEditor(true),
+    closeFolderEditor: () => setFolderEditor(false),
+    onFolderCreated,
     removeFolder, folderToDelete, setFolderToDelete, folderPreferences, changeFolderAppearance,
     renameFolder: (folder: ClassFolder, name: string) => updateFolder(folder.id, { ...folder, name }),
-    visibleSummaries
+    visibleSummaries,
+    toast, setToast
   };
 }

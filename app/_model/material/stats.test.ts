@@ -72,14 +72,17 @@ test("폴더·슬라이드를 반환량에 선형인 단일 인덱스로 집계�
     materialCount: 1,
     slideCount: 2,
     questionCount: 2,
-    cover: sessions[0].slides[0],
+    covers: [sessions[0].slides[0]],
     updatedAt: sessions[0].createdAt
   }, {
     ...unfiled,
     materialCount: 0,
     slideCount: 0,
     questionCount: 0,
+    covers: [],
     updatedAt: null
   }]);
+  const three = [0, 1, 2].map((n) => ({ ...sessions[0], id: `s${n}`, slides: [{ ...sessions[0].slides[0], id: `cover-${n}` }] }));
+  assert.deepEqual(summarizeFolders(folders, three, unfiled)[0].covers.map(({ id }) => id), ["cover-0", "cover-1"]);
 
 });

@@ -11,12 +11,15 @@ import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useLectureReactions } from "@/app/_controller/live/use-lecture-reactions";
 import { useLiveAudienceCount, useLiveElapsed, useLiveTimeline, type LiveTimeline } from "@/app/_controller/live/use-live-audience";
 import { useLiveAutoEnd } from "@/app/_controller/live/use-live-auto-end";
+import { useJoinCode } from "@/app/_controller/live/use-join-code";
 import { useSessions } from "@/app/_controller/provider/session-store";
+import { fetchShownLecture } from "@/app/_service/lecture/class-session-service";
 import { recordAudience } from "@/app/_service/report/report-api";
-import { findNewestIncomingPin, slideIndexFromPageNumber } from "@/app/_model/presentation/presentation-rotation";
+import { findNewestIncomingPin } from "@/app/_model/presentation/presentation-rotation";
 import { groupQuestionsBySlide } from "@/app/_model/material/stats";
-import { CLASS_UNFILED_COLOR_INDEX, type PresentationQrPosition, type QuestionStatus } from "@/app/_model/core/types";
+import { type PresentationQrPosition, type QuestionStatus } from "@/app/_model/core/types";
 import { usePrefetchNeighborSlides } from "@/app/_controller/presentation/use-prefetch-neighbor-slides";
+import { uiZoom } from "@/app/component/layout/ui-zoom";
 
 type Tab = "live" | "questions";
 const PRESENTATION_QR_POSITIONS: readonly PresentationQrPosition[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -61,6 +64,7 @@ export function useSessionAdminController() {
     deleteSlide,
     setCurrentSlide,
     setStatus,
+    showLecture,
     setPresentationAutoplay,
     setShowQuestionPins,
     setQuestionDisplay,
@@ -86,7 +90,24 @@ export function useSessionAdminController() {
     const timer = setTimeout(() => setLiveQuestionId(null), 5000);
     return () => clearTimeout(timer);
   }, [liveQuestionId]);
-  const { reactions: lectureReactions } = useLectureReactions(session?.id ?? null);
+  // LRR-033: 플레이어를 연 자료가 그 폴더의 "보여 주는 강의"가 된다(파일 메뉴, 폴더의 ▶, 주소 직접 열기 모두). 강의 준비 화면은 아니다.
+  const lectureId = session?.id ?? null, folderId = session?.folderId ?? null;
+  useEffect(() => {
+    if (!prepare && lectureId) void showLecture(lectureId).catch((error) => console.error("Shown lecture save failed", error));
+  }, [lectureId, prepare, showLecture]);
+  // 발표 화면이나 다른 창이 자료를 바꾸면 이 창도 따라간다. 신호는 다시 읽으라는 뜻뿐이고, 갈 곳은 DB 값이다.
+  // handler 는 바뀌지 않아야 한다(바뀌면 같은 토픽을 다시 구독한다). 최신 값은 ref 로 읽는다.
+  const followRef = useRef(() => {});
+  useEffect(() => {
+    followRef.current = () => {
+      if (prepare || !folderId) return;
+      void fetchShownLecture(folderId)
+        .then((shown) => { if (shown && shown !== lectureId) router.replace(`/admin/session/${shown}`); })
+        .catch((error) => console.error("Shown lecture lookup failed", error));
+    };
+  }, [folderId, lectureId, prepare, router]);
+  const followFolder = useCallback(() => followRef.current(), []);
+  const { reactions: lectureReactions } = useLectureReactions(lectureId, undefined, followFolder);
   const liveReactions = session?.allowEmojiReactions ? lectureReactions : [];
   // 종료 저장 중에도 상태가 먼저 ended 로 바뀌므로, 팝업이 열려 있는 동안은 요약 값을 유지한다.
   // 경과 시간은 강의 종료를 누른 순간 멈추고, 계속 진행하면 다시 흐른다.
@@ -109,7 +130,6 @@ export function useSessionAdminController() {
   const [lectureSaving, setLectureSaving] = useState(false);
   const lectureSavingRef = useRef(false);
   const [presentationError, setPresentationError] = useState<string | null>(null);
-  const [folderRailOpen, setFolderRailOpen] = useState(true);
   const [questionPanelWidth, setQuestionPanelWidth] = useState(340);
   const playerWorkspaceRef = useRef<HTMLDivElement | null>(null);
   const resizeStart = useRef<{ x: number; width: number } | null>(null);
@@ -198,7 +218,7 @@ export function useSessionAdminController() {
     const stripBox = strip.getBoundingClientRect();
     const activeBox = active.getBoundingClientRect();
     const offset = (activeBox.left - stripBox.left) - (stripBox.width - activeBox.width) / 2;
-    strip.scrollTo({ left: strip.scrollLeft + offset, behavior: "smooth" });
+    strip.scrollTo({ left: strip.scrollLeft + offset / uiZoom(), behavior: "smooth" });
   }, [currentSlide]);
 
   const saveSlideNote = useCallback((slideId: string) => {
@@ -234,22 +254,6 @@ export function useSessionAdminController() {
     if (currentSlideId) saveSlideNote(currentSlideId);
     if (index !== session.currentSlide) setSelectedId(null);
     runAction(setCurrentSlide(session.id, index), t("session.saveSlideError"));
-  };
-  const resetSlidePageInput = (input: HTMLInputElement) => {
-    if (session) input.value = String(session.currentSlide + 1);
-  };
-  const handleSlidePageKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      if (!session) return;
-      const index = slideIndexFromPageNumber(event.currentTarget.value, session.slides.length);
-      if (index === null) return resetSlidePageInput(event.currentTarget);
-      event.currentTarget.value = String(index + 1);
-      if (index !== session.currentSlide) changeSlide(index);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      resetSlidePageInput(event.currentTarget);
-    }
   };
   const handleSlideWheel = useHorizontalSlideWheel({
     currentIndex: session?.currentSlide ?? 0,
@@ -303,7 +307,6 @@ export function useSessionAdminController() {
   const slide = session?.slides[session.currentSlide];
   usePrefetchNeighborSlides(session?.slides, session?.currentSlide ?? 0);
   const folder = folders.find((item) => item.id === session?.folderId);
-  const folderAccentIndex = folder?.colorIndex ?? CLASS_UNFILED_COLOR_INDEX;
   const folderHref = `/admin/folders/${folder?.id ?? "unfiled"}`;
   const folderSessions = useMemo(() => sessions.filter((item) => item.folderId === (session?.folderId ?? null)), [session?.folderId, sessions]);
   const questionsBySlide = useMemo(() => groupQuestionsBySlide(session?.questions ?? []), [session?.questions]);
@@ -321,9 +324,11 @@ export function useSessionAdminController() {
   }, [questionScope, questionSort, session?.questions, slideQuestions]);
   const noteDraft = slide ? noteDrafts[slide.id] ?? slide.speakerNote ?? "" : "";
   const noteDirty = Boolean(slide && noteDraft !== (slide.speakerNote ?? ""));
-  const deleteTarget = deleteSlideId ? session?.slides.find((item) => item.id === deleteSlideId) : null;
-  const deleteTargetQuestionCount = deleteTarget ? questionsBySlide.get(deleteTarget.pageIndex)?.length ?? 0 : 0;
-  const joinUrl = typeof window === "undefined" || !session ? "" : `${window.location.origin}/join/${session.code}`;
+  const deleteIndex = deleteSlideId ? session?.slides.findIndex((item) => item.id === deleteSlideId) ?? -1 : -1;
+  const deleteTarget = session?.slides[deleteIndex];
+  const deleteTargetQuestionCount = questionsBySlide.get(deleteIndex)?.length ?? 0;
+  const joinCode = useJoinCode(session);
+  const joinUrl = typeof window === "undefined" || !session ? "" : `${window.location.origin}/join/${joinCode}`;
 
   const selectQuestionFromList = (questionId: string, slideIndex: number) => {
     if (!session) return;
@@ -376,7 +381,7 @@ export function useSessionAdminController() {
   };
   const resizeQuestionPanel = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!resizeStart.current) return;
-    setQuestionPanelWidth(clampQuestionPanel(resizeStart.current.width + resizeStart.current.x - event.clientX, playerWorkspaceRef.current?.clientWidth));
+    setQuestionPanelWidth(clampQuestionPanel(resizeStart.current.width + (resizeStart.current.x - event.clientX) / uiZoom(), playerWorkspaceRef.current?.clientWidth));
   };
   const finishQuestionPanelResize = (event: ReactPointerEvent<HTMLDivElement>) => {
     resizeStart.current = null;
@@ -421,7 +426,6 @@ export function useSessionAdminController() {
     audienceCount: audience.count,
     slide,
     folder,
-    folderAccentIndex,
     folderHref,
     folderSessions,
     questionsBySlide,
@@ -438,7 +442,6 @@ export function useSessionAdminController() {
     actionError,
     lectureSaving,
     presentationError,
-    folderRailOpen,
     questionPanelWidth,
     noteDraft,
     noteDirty,
@@ -449,12 +452,12 @@ export function useSessionAdminController() {
     deleteSlideError,
     deleteTargetQuestionCount,
     joinUrl,
+    joinCode,
     playerWorkspaceRef,
     filmstripRef,
     handleSlideWheel,
     showLive: () => setTab("live"),
     showQuestions: () => setTab("questions"),
-    toggleFolderRail: () => setFolderRailOpen((open) => !open),
     openShare: () => setShareOpen(true),
     closeShare: () => setShareOpen(false),
     openMobileQuestions: () => setMobileQuestionsOpen(true),
@@ -464,8 +467,6 @@ export function useSessionAdminController() {
     selectQuestion: setSelectedId,
     selectQuestionFromList,
     changeSlide,
-    handleSlidePageKeyDown,
-    resetSlidePageInput,
     endConfirmOpen,
     closeEndConfirm: () => setEndConfirmOpen(false),
     confirmEnd: () => session && runLectureAction(async () => {

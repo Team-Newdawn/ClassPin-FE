@@ -1,17 +1,17 @@
 "use client";
 
-import Link from "next/link";
+import { useAuth } from "@/app/_controller/provider/auth-context";
+
+import { useSearchParams } from "next/navigation";
+import { ResultList } from "../insights/result-list";
 import { Suspense } from "react";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
-import { FileText, Folder, Sparkles, Trash2 } from "@/app/component/icon/icons";
+import { FileText, Folder, Sparkles } from "@/app/component/icon/icons";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
-import { REPORT_REQUEST_MAX, reportAge } from "@/app/_model/report/report";
+import { REPORT_REQUEST_MAX } from "@/app/_model/report/report";
 import { useReportHomeController } from "./controller";
-import { ConfirmDialog } from "@/app/component/dialog/confirm-dialog";
 import shell from "../insights/shell.module.css";
 import styles from "./page.module.css";
-
-const STATUS = { drafting: "작성 중", failed: "초안 실패", ready: "" } as const;
 
 /** Figma ClassPin 2227:2258 (RPT-011/036). */
 function ReportHome() {
@@ -57,32 +57,17 @@ function ReportHome() {
         {c.report.error && <p className={shell.error} role="alert">{c.report.error}</p>}
       </form>
 
-      <section aria-labelledby="my-reports">
-        <div className={styles.listHead}><h2 id="my-reports">내 리포트 <span>{c.reports?.length ?? ""}</span></h2><small>최근 수정순</small></div>
-        {c.listError ? <p className={shell.error} role="alert">{c.listError}</p>
-          : !c.reports ? <p className={shell.empty} role="status">리포트를 불러오는 중…</p>
-            : !c.reports.length ? <p className={shell.empty}>아직 만든 리포트가 없어요. 위에서 자료를 골라 만들어 보세요.</p>
-              : <ul className={styles.grid}>{c.reports.map((row) => <li key={row.id}>
-                <button type="button" className={styles.delete} onClick={() => c.askDelete(row)}
-                  aria-label={`${row.title} 리포트 삭제`} title="삭제"><Trash2 aria-hidden="true" /></button>
-                <Link className={styles.report} href={`/admin/reports/${row.id}`}>
-                  <span className={styles.thumb} aria-hidden="true"><i /></span>
-                  <span className={styles.info}>
-                    <b title={row.title}>{row.title}</b>
-                    <small>{c.folderOf(row)}</small>
-                    <small>{STATUS[row.status] ? <em>{STATUS[row.status]}</em> : null}{reportAge(row.updatedAt)}</small>
-                  </span>
-                </Link>
-              </li>)}</ul>}
-      </section>
     </div>
-    {c.deleteTarget && <ConfirmDialog title={`‘${c.deleteTarget.title}’ 리포트를 삭제할까요?`} saving={c.deleting} error={c.deleteError}
-      description="리포트 문서와 AI 대화가 모두 지워지고 되돌릴 수 없어요. 강의 데이터는 그대로 남아 다시 만들 수 있어요." confirm={{ label: "삭제", saving: "삭제하는 중…" }}
-      onClose={() => c.askDelete(null)} onConfirm={() => void c.confirmDelete()} />}
   </main>;
 }
 
 // useSearchParams needs a Suspense boundary for the static shell.
+function ReportRoute() {
+  const params = useSearchParams();
+  const { user } = useAuth();
+  return params.has("material") || params.get("create") === "1"
+    ? <ReportHome /> : <ResultList key={user?.id ?? "demo"} reports />;
+}
 export default function ReportHomePage() {
-  return <Suspense fallback={<LoadingScreen />}><ReportHome /></Suspense>;
+  return <Suspense fallback={<LoadingScreen />}><ReportRoute /></Suspense>;
 }

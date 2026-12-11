@@ -399,8 +399,8 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
       id: crypto.randomUUID(), courseId: crypto.randomUUID(), materialId: crypto.randomUUID(), materialVersionId,
       folderId: input.folderId,
       code: makeCode(), title: input.title, fileName: input.fileName,
-      status: "before", currentSlide: 0, presentationInteractions: true, presentationAutoplay: false, showQuestionPins: true, showPresentationQr: true, presentationQrPosition: "bottom-right",
-      allowQuestionReactions: true, allowEmojiReactions: true, startedAt: null,
+      status: "before", currentSlide: 0, presentationInteractions: true, presentationAutoplay: false, showQuestionPins: false, showPresentationQr: false, presentationQrPosition: "bottom-right",
+      allowQuestionReactions: false, allowEmojiReactions: false, startedAt: null,
       questionCategories: defaultQuestionCategorySettings(),
       createdAt: new Date().toISOString(), slides: input.slides, questions: []
     };

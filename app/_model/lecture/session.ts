@@ -30,11 +30,11 @@ export function normalizeSessions(sessions: ClassSession[]) {
     const folderId = session.folderId ?? null;
     const presentationInteractions = session.presentationInteractions ?? true;
     const presentationAutoplay = session.presentationAutoplay ?? false;
-    const showQuestionPins = session.showQuestionPins ?? true;
-    const showPresentationQr = session.showPresentationQr ?? true;
+    const showQuestionPins = session.showQuestionPins ?? false;
+    const showPresentationQr = session.showPresentationQr ?? false;
     const presentationQrPosition = session.presentationQrPosition ?? "bottom-right";
-    const allowQuestionReactions = session.allowQuestionReactions ?? true;
-    const allowEmojiReactions = session.allowEmojiReactions ?? true;
+    const allowQuestionReactions = session.allowQuestionReactions ?? false;
+    const allowEmojiReactions = session.allowEmojiReactions ?? false;
     const normalizedCategories = normalizeQuestionCategorySettings(session.questionCategories);
     const questionCategories = JSON.stringify(normalizedCategories) === JSON.stringify(session.questionCategories)
       ? session.questionCategories

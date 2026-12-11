@@ -25,10 +25,19 @@ const session = (id: string): ClassSession => ({
   questions: []
 });
 
-test("기존 저장본은 자동 넘김을 끈 상태로 정규화한다", () => {
-  const legacy = { ...session("legacy") } as Partial<ClassSession>;
-  delete legacy.presentationAutoplay;
-  assert.equal(normalizeSessions([legacy as ClassSession])[0].presentationAutoplay, false);
+test("빠진 강의 설정은 꺼두고 저장된 설정은 유지한다", () => {
+  const switches = ["presentationAutoplay", "showQuestionPins", "showPresentationQr", "allowQuestionReactions", "allowEmojiReactions"] as const;
+  const legacy: Partial<ClassSession> = session("legacy");
+  const enabled = session("enabled");
+  for (const key of switches) {
+    delete legacy[key];
+    enabled[key] = true;
+  }
+  const [normalized, saved] = normalizeSessions([legacy as ClassSession, enabled]);
+  for (const key of switches) {
+    assert.equal(normalized[key], false, key);
+    assert.equal(saved[key], true, key);
+  }
 });
 
 test("Supabase 실패 캐시에는 발표자 메모를 직렬화하지 않는다", () => {

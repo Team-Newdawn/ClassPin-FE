@@ -11,12 +11,8 @@ import styles from "./report-switcher.module.css";
 
 const icon = (name: string, size = 16) => <Image src={`/assets/design/report-editor/${name}.svg`} alt="" width={size} height={size} />;
 
-/**
- * RPT-110 (Figma ClassPin 2227:2667): the editor title opens this material's reports, the other ended materials
- * (their latest report, else a new one on /admin/reports), and "new report". Esc and an outside click close it.
- */
 export function ReportSwitcher({ reportId, materialId, title }: { reportId: string; materialId: string; title: string }) {
-  const { sessions, folders } = useSessions();
+  const { sessions } = useSessions();
   const [open, setOpen] = useState(false), [query, setQuery] = useState("");
   const [reports, setReports] = useState<ReportSummary[] | null>(null), [error, setError] = useState("");
   const root = useRef<HTMLDivElement>(null), toggle = useRef<HTMLButtonElement>(null);
@@ -36,13 +32,11 @@ export function ReportSwitcher({ reportId, materialId, title }: { reportId: stri
   }, [open]);
 
   const material = sessions.find((session) => session.materialId === materialId);
-  const folderName = new Map(folders.map((folder) => [folder.id, folder.name]));
+  const materialNames = new Map(sessions.map((session) => [session.materialId, session.title.normalize("NFC")]));
   const own = (reports ?? []).filter((row) => row.materialId === materialId);
-  // The API lists reports newest first, so the first match is a material's latest report.
-  const latest = (id: string) => reports?.find((row) => row.materialId === id);
   const needle = query.trim().normalize("NFC").toLowerCase();
-  const others = sessions.filter((session) => session.materialId && session.materialId !== materialId && session.status === "ended"
-    && session.title.normalize("NFC").toLowerCase().includes(needle));
+  const others = (reports ?? []).filter((report) => report.materialId !== materialId
+    && [report.title, materialNames.get(report.materialId) ?? ""].some((label) => label.normalize("NFC").toLowerCase().includes(needle)));
   const close = () => setOpen(false);
 
   return <div ref={root} className={styles.root} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); close(); toggle.current?.focus(); } }}>
@@ -59,18 +53,15 @@ export function ReportSwitcher({ reportId, materialId, title }: { reportId: stri
             {row.id === reportId && icon("check")}
           </Link></li>)}</ul>}
       <hr />
-      <p className={styles.group}>다른 자료로 새 리포트</p>
-      <input type="search" className={styles.search} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="자료 검색" aria-label="자료 검색" />
-      <ul className={styles.materials}>{others.map((session) => {
-        const report = latest(session.materialId!);
-        return <li key={session.id}>
-          <Link className={styles.option} onClick={close}
-            href={report ? `/admin/reports/${report.id}` : `/admin/reports?material=${session.materialId}`}>
-            {icon("folder")}
-            <span><b>{session.title.normalize("NFC")}</b><small>{folderName.get(session.folderId ?? "") ?? "미분류"}{report ? " · 리포트 열기" : ""}</small></span>
-          </Link></li>;
-      })}</ul>
-      {!others.length && <p className={styles.empty}>{needle ? "찾는 자료가 없어요." : "강의를 마친 다른 자료가 없어요."}</p>}
+      <p className={styles.group}>다른 자료의 리포트</p>
+      <input type="search" className={styles.search} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="리포트 제목 또는 자료명 검색" aria-label="다른 자료의 리포트 검색" />
+      <ul className={styles.materials}>{others.map((report) => <li key={report.id}>
+        <Link className={styles.option} href={`/admin/reports/${report.id}`} onClick={close}>
+          {icon("doc")}
+          <span><b>{report.title}</b><small>{[materialNames.get(report.materialId), reportAge(report.updatedAt)].filter(Boolean).join(" · ")}</small></span>
+        </Link>
+      </li>)}</ul>
+      {reports && !others.length && <p className={styles.empty}>{needle ? "검색 결과가 없어요." : "다른 자료로 만든 리포트가 없어요."}</p>}
       <hr />
       <Link href="/admin/reports" className={`${styles.option} ${styles.create}`} onClick={close}>{icon("plus")}새 리포트 만들기 (자료·템플릿 선택)</Link>
     </div>}

@@ -1,7 +1,7 @@
 import { boundedJson, insightFailure, insightOwner, insightResponse, insightStorage, InsightRequestError, readOwnedInsightSource } from "../../../_service/insight/insight-request.ts";
 import { checkDailyDrafts, draftBasis, reportView, startDraft, type ReportRow } from "../../../_service/report/report-request.ts";
 import { insightAi } from "../../../_service/insight/insight-ai.ts";
-import { draftReport, REPORT_REQUEST_MAX } from "../../../_model/report/report.ts";
+import { draftReport, reportParts, REPORT_REQUEST_MAX } from "../../../_model/report/report.ts";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -24,19 +24,20 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { ownerId, authorization } = await insightOwner(request);
-    const input = await boundedJson(request.body, 8192) as { materialId?: unknown; metricsOnly?: unknown; request?: unknown };
+    const input = await boundedJson(request.body, 8192) as { materialId?: unknown; metricsOnly?: unknown; request?: unknown; parts?: unknown };
     const materialId = typeof input?.materialId === "string" && uuid.test(input.materialId) ? input.materialId.toLowerCase() : null;
     const extra = input?.request === undefined ? "" : typeof input.request === "string" && input.request.length <= REPORT_REQUEST_MAX ? input.request.trim() : undefined;
-    if (!materialId || extra === undefined) throw new InsightRequestError("INVALID_REQUEST", 400);
+    const parts = reportParts(input.parts);
+    if (!materialId || extra === undefined || !parts) throw new InsightRequestError("INVALID_REQUEST", 400);
     const db = insightStorage();
     const metricsOnly = input.metricsOnly === true, ai = metricsOnly ? null : insightAi();
     if (!metricsOnly && !ai) throw new InsightRequestError("ANALYSIS_NOT_CONFIGURED", 503);
     if (ai) await checkDailyDrafts(db, ownerId);
     const source = await readOwnedInsightSource(authorization, [materialId], request.signal), material = source.materials[0];
     if (material.lectureStatus !== "ended") throw new InsightRequestError("LECTURE_NOT_ENDED", 409);
-    const basis = await draftBasis(db, ownerId, material, { request: extra || null, folder: source.folderLabels.get(material.folderId ?? "") }), now = new Date().toISOString();
+    const basis = await draftBasis(db, ownerId, material, { request: extra || null, parts, folder: source.folderLabels.get(material.folderId ?? "") }), now = new Date().toISOString();
     const inserted = await db.from("instructor_reports").insert({ owner_id: ownerId, material_id: materialId, lecture_id: material.lectureId, title: basis.title,
-      request: extra || null,
+      request: extra || null, parts,
       file_name: material.fileName, created_at: now, updated_at: now,
       ...ai ? { status: "drafting", drafted_at: now } : { status: "ready", document: draftReport({ ...basis, analysis: null }), analysis: null } }).select("*").single();
     if (inserted.error || !inserted.data) throw new InsightRequestError("REPORT_STORAGE_UNAVAILABLE", 503);

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Send } from "@/app/component/icon/icons";
+import { Check } from "@/app/component/icon/icons";
 import { useLanguage } from "@/app/_controller/provider/language-context";
-import { LanguageSwitcher } from "@/app/component/control/language-switcher";
-import { PinLogo } from "@/app/component/icon/pin-logo";
+import { ParticipationHeader } from "../../component/participation-status";
+import statusStyles from "../../component/participation-status.module.css";
 import { usePlatformExperienceController } from "../controller";
 import styles from "./platform-experience-form.module.css";
 
@@ -18,10 +18,7 @@ export function PlatformExperienceForm({ code }: {
   const homeHref = "/";
 
   return <main className={`${styles.root} experience-final-shell`}>
-    <header className="student-header">
-      <PinLogo href={homeHref} />
-      <LanguageSwitcher />
-    </header>
+    <ParticipationHeader />
     <section className="experience-final-content">
       <div className="experience-final-card">
         {submitted ? <div className="experience-success" role="status">
@@ -61,10 +58,13 @@ export function PlatformExperienceForm({ code }: {
               </span>
             </label>
             {error && <p className="experience-error" role="alert">{error}</p>}
-            <button className="btn primary large full" type="submit" disabled={submitting}>
-              {submitting ? <span className="spinner" /> : <Send />}
+            <div className={statusStyles.actions}>
+              <Link href={homeHref}>{t("experience.home")}</Link>
+              <button type="submit" disabled={submitting} aria-busy={submitting}>
+              {submitting && <span className="spinner" />}
               {t("experience.submit")}
             </button>
+            </div>
           </form>
         </>}
       </div>

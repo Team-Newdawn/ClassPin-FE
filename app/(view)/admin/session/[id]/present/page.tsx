@@ -56,9 +56,11 @@ export default function SessionPresentation() {
 
   if (!ready) return <main className={`${styles.root} presentation-shell presentation-message`}><span className="spinner" /></main>;
   if (!session) return <main className={`${styles.root} presentation-shell presentation-message`}><h1>{t("session.notFound")}</h1><button className="presentation-text-button" onClick={goHome}>{t("common.homeBack")}</button></main>;
-  const lists = <PresentationLists panel={panel} setPanel={setPanel} fileItems={fileItems} questions={slideListQuestions} sessionId={session.id} canListQuestions={canListQuestions} switchFile={switchFile} switchingFile={switchingFile} actionError={actionError} />;
+  const lists = <PresentationLists panel={panel} setPanel={setPanel} fileItems={fileItems} questions={slideListQuestions} selectedQuestionId={selectedPinId} onSelectQuestion={selectPin} sessionId={session.id} canListQuestions={canListQuestions} switchFile={switchFile} switchingFile={switchingFile} actionError={actionError} />;
   if (!slide) return <main className={`${styles.root} presentation-shell presentation-message`}><h1>{t("presentation.noSlides")}</h1><button className="presentation-text-button" onClick={goBackToAdmin}>{t("presentation.backToAdmin")}</button>{lists}</main>;
   const qrPositionClass = presentationOptions.qrPosition;
+  // 목록이나 슬라이드에서 고른 질문. 이 슬라이드에 PIN이 보일 때만 슬라이드를 어둡게 하고, 묶음 안에 있으면 묶음을 푼다.
+  const focusedPinId = session.showQuestionPins && activeQuestionId === selectedPinId ? selectedPinId : null;
 
   return (
     <main
@@ -79,8 +81,8 @@ export default function SessionPresentation() {
           onSelectCluster={openCluster}
           focusedBubbleMeta={(question) => <QuestionMeta question={question} />}
           expandedIds={expandedIds}
-          highlightedId={highlightedId}
-          dimmed={Boolean(expandedIds || selectedPinId)}
+          highlightedId={expandedIds ? highlightedId : focusedPinId}
+          dimmed={Boolean(expandedIds || focusedPinId)}
           showPins={session.showQuestionPins}
           showQuestionLabels={session.showQuestionPins && showQuestionLabels}
         >

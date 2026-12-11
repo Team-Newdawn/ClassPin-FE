@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { CLASS_UNFILED_COLOR_INDEX, folderColorStyle, type ClassFolder, type ClassSession } from "@/app/_model/core/types";
 import { FolderCreateDialog } from "@/app/component/dialog/folder-create-dialog";
@@ -22,6 +22,7 @@ export function MaterialMoveDialog({ session, folders, saving, error, onClose, o
 }) {
   const { t } = useLanguage();
   const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
   const current = session.folderId ?? "";
   const [folderId, setFolderId] = useState(current);
   const [creating, setCreating] = useState(false);
@@ -29,6 +30,32 @@ export function MaterialMoveDialog({ session, folders, saving, error, onClose, o
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const dialog = useModalDialog(saving, onClose, `.${styles.trigger}`);
+  useLayoutEffect(() => {
+    if (!open || !panel.current) return;
+    const list = panel.current;
+    const mobile = window.matchMedia("(max-width: 600px)").matches;
+    if (!mobile) { list.querySelector("input")?.focus(); return; }
+    list.focus({ preventScroll: true });
+    const viewport = window.visualViewport;
+    const placePicker = () => {
+      const field = list.parentElement;
+      if (!field) return;
+      const top = (viewport?.offsetTop ?? 0) + 8;
+      const bottom = top + (viewport?.height ?? window.innerHeight) - 16;
+      const fieldTop = field.getBoundingClientRect().top;
+      const height = Math.min(380, bottom - top);
+      const panelTop = fieldTop + height <= bottom ? fieldTop : Math.max(top, Math.min(fieldTop + field.offsetHeight, bottom) - height);
+      list.style.setProperty("--picker-offset", `${panelTop - fieldTop}px`);
+      list.style.setProperty("--picker-room", `${height}px`);
+    };
+    placePicker();
+    viewport?.addEventListener("resize", placePicker);
+    viewport?.addEventListener("scroll", placePicker);
+    return () => {
+      viewport?.removeEventListener("resize", placePicker);
+      viewport?.removeEventListener("scroll", placePicker);
+    };
+  }, [open]);
   const options = [{ id: "", name: t("folders.unfiled"), colorIndex: CLASS_UNFILED_COLOR_INDEX }, ...folders];
   const needle = query.trim().toLocaleLowerCase();
   const matches = options.filter((option) => option.name.toLocaleLowerCase().includes(needle));
@@ -39,9 +66,10 @@ export function MaterialMoveDialog({ session, folders, saving, error, onClose, o
     if (event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((index) => (index + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % Math.max(matches.length, 1));
+      const next = (active + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % Math.max(matches.length, 1);
+      setActive(next);
+      document.getElementById(`${id}-option-${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && matches[active]) { event.preventDefault(); choose(matches[active].id); }
-    else if (event.key === "Escape") { event.preventDefault(); close(); } // keep the dialog open
   };
 
   return <>
@@ -53,9 +81,9 @@ export function MaterialMoveDialog({ session, folders, saving, error, onClose, o
           aria-label={`${t("folders.moveMaterial", { title: session.title })}: ${selected.name}`} onClick={() => { setActive(0); setOpen((value) => !value); }}>
           <span className={styles.glyph} style={folderColorStyle(selected.colorIndex)} />{selected.name}
         </button>
-        {open && <div className={styles.panel}>
+        {open && <div className={styles.panel} ref={panel} tabIndex={-1} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(); } }}>
           <label className={styles.search}><Image src="/assets/design/dashboard/search.svg" alt="" width={20} height={20} />
-            <input autoFocus role="combobox" aria-expanded aria-controls={`${id}-list`} aria-label={t("folders.search")} placeholder={t("folders.search")}
+            <input role="combobox" aria-expanded aria-controls={`${id}-list`} aria-label={t("upload.searchFolders")} placeholder={t("upload.searchFolders")}
               aria-activedescendant={matches[active] ? `${id}-option-${active}` : undefined}
               value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onKeyDown} />
           </label>

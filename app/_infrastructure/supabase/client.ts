@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import type { Profile } from "@/app/_model/core/types";
 import { restRequest } from "@/app/_infrastructure/rest/request";
+import { audienceStorageKey } from "./audience-storage";
 import { fetchWithAbortedTransactionRetry } from "./fetch-retry";
 
 let browserClient: SupabaseClient | null = null;
@@ -42,7 +43,7 @@ export function getAudienceSupabaseClient() {
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
       {
         auth: {
-          storageKey: "pin-class-audience-auth-v1",
+          storageKey: audienceStorageKey(process.env.NEXT_PUBLIC_SUPABASE_URL!),
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: false,

@@ -54,3 +54,51 @@
 .list .pinButton{display:inline-grid}
 .list .menuCell{padding:0 12px 0 0}
 .list .menuTrigger{margin:auto}
+
+.sheetTrigger, .listPin, .shortRoom, .list .stats { display: none; }
+@media (max-width: 600px) {
+  .grid .thumb { margin: 36px 12px 12px; border-radius: 4px; }
+  .grid .body { padding: 0 12px 10px; }
+  .grid .title { font-size: 14px; }
+  .grid .stats { align-items: flex-start; flex-direction: column; gap: 2px; font-size: 12px; }
+  .grid .updated { font-size: 11px; }
+  .grid .live { top: 6px; left: 10px; }
+  .grid .actions { margin-top: auto; padding: 0 10px 10px; }
+  .controls { gap: 6px; }
+  .enter, .play { height: 36px; }
+  .enter { min-width: 0; padding: 0 4px; font-size: 13px; }
+  .play { width: 36px; padding: 0; }
+  .play img { width: 16px; height: 16px; }
+  .corner { top: 0; right: 0; gap: 0; align-items: center; }
+  .pinButton[aria-pressed="false"], .menu { display: none; }
+  .sheetTrigger { display: grid; place-items: center; width: 44px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .sheet { position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: none; padding: 0; border: 0; border-radius: 24px 24px 0 0; color: var(--color-text-primary); background: var(--color-bg-surface); }
+  .sheet::backdrop { background: var(--color-overlay); }
+  .sheetBody { padding: 9px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .sheetBody::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto 16px; border-radius: 4px; background: var(--color-border-strong); }
+  .sheetBody button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 12px; border: 0; background: none; color: inherit; font-size: 16px; font-weight: 500; text-align: left; }
+  .sheetBody hr { margin: 8px 0; border: 0; border-top: 1px solid var(--color-border); }
+  .sheetBody .destructive { color: var(--color-error); }
+  .list { display: flex; align-items: center; gap: 8px; min-height: 84px; border-bottom: 1px solid var(--color-border); }
+  .list td { display: none; height: auto; padding: 0; border: 0; }
+  .list .material, .list .actions, .list .menuCell { display: block; padding: 0; }
+  .list .material { flex: 1; }
+  .list .thumb, .list .fullRoom { display: none; }
+  .list .link { gap: 4px; }
+  .list .body { display: grid; grid-template-columns: auto minmax(0,1fr); column-gap: 4px; align-items: center; }
+  .list .title { grid-column: 1 / -1; font-size: 15px; font-weight: 500; }
+  .listPin { display: block; }
+  .listPin + .title { grid-column: 2; }
+  .list .stats { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; margin-top: 6px; color: var(--color-text-secondary); font-size: 12px; font-weight: 400; }
+  .list .updated { font: inherit; color: inherit; }
+  .list .controls { gap: 8px; }
+  .list .enter, .list .play { height: 28px; font-size: 12px; }
+  .list .enter { padding: 0 12px; }
+  .list .shortRoom { display: inline; }
+  .list .play { width: 38px; }
+  .list .sheetTrigger { width: 24px; height: 44px; }
+  .enter, .play, .sheetTrigger { position: relative; }
+  .enter::after, .play::after, .sheetTrigger::after { content: ""; position: absolute; inset: -4px -3px; }
+  .list .enter::after, .list .play::after { inset: -8px -3px; }
+  .list .sheetTrigger::after { inset: 0 -16px 0 -4px; }
+}

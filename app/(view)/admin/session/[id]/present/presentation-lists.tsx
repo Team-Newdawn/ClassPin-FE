@@ -12,11 +12,13 @@ import styles from "./presentation-lists.module.css";
 
 type Panel = "files" | "questions";
 
-export function PresentationLists({ panel, setPanel, fileItems, questions, sessionId, canListQuestions, switchFile, switchingFile, actionError }: {
+export function PresentationLists({ panel, setPanel, fileItems, questions, selectedQuestionId, onSelectQuestion, sessionId, canListQuestions, switchFile, switchingFile, actionError }: {
   panel: Panel | null;
   setPanel: (panel: Panel | null) => void;
   fileItems: readonly ClassSession[];
   questions: readonly Question[];
+  selectedQuestionId: string | null;
+  onSelectQuestion: (id: string) => void;
   sessionId: string;
   canListQuestions: boolean;
   switchFile: (id: string) => Promise<void>;
@@ -74,7 +76,7 @@ export function PresentationLists({ panel, setPanel, fileItems, questions, sessi
           <Image src="/assets/design/file.svg" width={20} height={20} alt="" /><span className={files.itemTitle}>{item.title}</span>
         </Link>
       </li>)}</ul> : questions.length ? <ul className={`${styles.list} ${styles.questions}`}>
-        {questions.map(question => <li key={question.id}><QuestionCard question={question} /></li>)}
+        {questions.map(question => <li key={question.id}><QuestionCard question={question} selected={question.id === selectedQuestionId} onClick={() => onSelectQuestion(question.id)} /></li>)}
       </ul> : <p className={styles.empty}>{t("session.noQuestions")}</p>}
     </section>}
   </div>;

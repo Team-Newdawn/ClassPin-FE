@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/app/_controller/provider/auth-context";
+import { useBrowserPreferences } from "@/app/_controller/workspace/use-browser-preferences";
 import { defaultQuestionCategorySettings, isParticipantPointAnchor, normalizeClassFolderColorIndex, normalizeClassFolderName, normalizeClassFolderPurpose, normalizeClassFolderPurposeLabel, normalizeQuestionCategorySettings, type ClassFolder, type ClassSession, type CreateClassFolderInput, type ParticipantQuestionInput, type PresentationQrPosition, type Question, type Slide } from "@/app/_model/core/types";
 import { withQuestionReaction } from "@/app/_model/lecture/question-reactions";
 import { normalizeSessions, patchSession, serializeSessionsForFailureCache } from "@/app/_model/lecture/session";
@@ -138,7 +139,9 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
   const sessionsByCode = useMemo(() => new Map(sessions.map((session) => [session.code.toLowerCase(), session])), [sessions]);
   const foldersById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
 
-  useEffect(() => { sessionsByIdRef.current = sessionsById; }, [sessionsById]);
+  // 화면(자식)의 effect가 같은 커밋에서 이 ref를 읽는다. 자식 effect가 먼저 돌기 때문에 layout 단계에서 맞춰 둔다.
+  // (useEffect였을 때는 주소를 직접 연 화면의 showLecture가 옛 목록을 읽어 조용히 건너뛰었다.)
+  useLayoutEffect(() => { sessionsByIdRef.current = sessionsById; }, [sessionsById]);
 
   // demo 모드에서만 localStorage가 기준 데이터다.
   useEffect(() => {
@@ -466,10 +469,18 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // 폴더 색 변경은 백엔드가 받지 않아 이 브라우저에 저장한다(대시보드 폴더 메뉴). 저장소가 그 색을 입혀서 내보내야
+  // 사이드바, 폴더 이동·업로드 대화상자 같은 모든 화면이 같은 색을 본다. 서버에서 온 값(folders)은 그대로 둔다.
+  const [folderPreferences] = useBrowserPreferences<Record<string, { colorIndex?: number }>>("folders");
+  const shownFolders = useMemo(() => folders.map((folder) => {
+    const colorIndex = folderPreferences[folder.id]?.colorIndex;
+    return colorIndex === undefined || colorIndex === folder.colorIndex ? folder : { ...folder, colorIndex: normalizeClassFolderColorIndex(colorIndex) };
+  }), [folderPreferences, folders]);
+
   const value = useMemo<Store>(() => ({
     ready,
     sessions,
-    folders,
+    folders: shownFolders,
     createFolder,
     updateFolder: async (folderId, input) => {
       if (!foldersById.has(folderId)) throw new Error("수정할 폴더를 찾지 못했습니다.");
@@ -719,7 +730,7 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
       sessionsById.get(sessionId),
       () => fetchLiveSessionById(sessionId)
     )
-  }), [createFolder, createSession, folders, foldersById, loadLiveSession, notifyQuestionsChanged, ready, saveLectureSettings, sessions, sessionsByCode, sessionsById, showLecture, updateSession]);
+  }), [createFolder, createSession, shownFolders, foldersById, loadLiveSession, notifyQuestionsChanged, ready, saveLectureSettings, sessions, sessionsByCode, sessionsById, showLecture, updateSession]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

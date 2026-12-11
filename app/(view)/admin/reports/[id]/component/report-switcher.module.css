@@ -1,5 +1,10 @@
 /* RPT-110, Figma ClassPin 2227:2667. */
 .root{position:relative;min-width:0}
+@media (max-width:767px) {
+  .root { position: static; flex: 1; }
+  .root .toggle { min-height: 44px; width: 100%; }
+  .root .panel { inset: 100% 12px auto; width: auto; }
+}
 .root h1{margin:0;min-width:0}
 .toggle{display:flex;align-items:center;gap:6px;max-width:100%;padding:4px 6px;border:0;border-radius:8px;background:transparent;color:var(--color-text-primary);font:inherit;font-size:16px;line-height:24px;font-weight:700;cursor:pointer}
 .toggle>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toggle img{flex:none}

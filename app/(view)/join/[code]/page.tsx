@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { ParticipationStatus } from "./component/participation-status";
 import { Check, X } from "@/app/component/icon/icons";
 import { LanguageSwitcher } from "@/app/component/control/language-switcher";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
@@ -18,14 +18,13 @@ import styles from "./page.module.css";
 type Join = ReturnType<typeof useJoinTarget>;
 const EMPTY = `${styles.root} student-empty`;
 const failedScreen = (t: Join["t"], retry: () => void) => <div className={EMPTY}><PinLogo /><p role="alert">{t("common.tryAgain")}</p><button type="button" className="btn primary" onClick={retry}>{t("common.retry")}</button></div>;
-const missingScreen = (t: Join["t"]) => <div className={EMPTY}><PinLogo /><LanguageSwitcher /><h1>{t("student.sessionNotFound")}</h1><p>{t("student.checkLink")}</p></div>;
 
 /** LRR-031: 접속 코드가 이어지는 강의를 찾아 그 강의 화면을 띄운다. 강의가 바뀌면 화면을 새로 시작해 발표자를 다시 따라간다. */
 export default function JoinSession() {
   const join = useJoinTarget();
   if (join.failed) return failedScreen(join.t, join.retry);
   if (join.target === undefined) return <LoadingScreen />;
-  if (join.target === null) return missingScreen(join.t);
+  if (join.target === null) return <ParticipationStatus missing />;
   if (!join.target.code) return <div className={EMPTY}><PinLogo /><LanguageSwitcher /><h1>{join.t("student.waitingTitle")}</h1><p role="status">{join.t("student.waitingDescription")}</p></div>;
   return <JoinLecture key={join.target.code} code={join.target.code} join={join} />;
 }
@@ -36,8 +35,8 @@ function JoinLecture({ code, join }: { code: string; join: Join }) {
 
   if (controller.state === "loading") return <LoadingScreen />;
   if (controller.state === "failed") return failedScreen(controller.t, controller.retry);
-  if (controller.state === "missing") return missingScreen(controller.t);
-  if (controller.state === "ended") return <div className={EMPTY}><PinLogo /><LanguageSwitcher /><h1>{controller.t("student.sessionEndedTitle")}</h1><p>{controller.t("student.sessionEndedDescription")}</p><Link className="btn primary" href={controller.finalHref}>{controller.t("experience.complete")}</Link></div>;
+  if (controller.state === "missing") return <ParticipationStatus missing />;
+  if (controller.state === "ended") return <ParticipationStatus finalHref={controller.finalHref} />;
 
   const {
     t, finalHref, session, activeTool, current, slide,

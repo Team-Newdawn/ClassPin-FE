@@ -30,3 +30,33 @@
 @media(max-width:600px){.root :global(.panel){padding:18px 16px}}
 .root :global(.session-folder-error){padding:10px 12px;border:1px solid var(--color-error);border-radius:10px;background:var(--color-error-bg);color:var(--color-error);font-size:12px}
 
+
+.mobileUpload, .root .mobileSearch { display: none; }
+@media (max-width: 600px) {
+  .root:global(.folder-dashboard-shell) { display: block; }
+  .root[data-view="grid"] > aside, .actions { display: none; }
+  .root :global(.folder-dashboard-content) { padding: 0; }
+  .root :global(.admin-page) { display: block; width: 100%; margin: 0; padding: env(safe-area-inset-top) 20px calc(84px + env(safe-area-inset-bottom)); }
+  .root :global(.page-head) { position: sticky; top: 0; z-index: 5; height: 56px; flex-direction: row; align-items: center; gap: 0; background: var(--color-bg-surface); }
+  .title { gap: 4px; }
+  .title h1 { font-size: 18px; line-height: 1.3; }
+  .back { width: 24px; height: 44px; }
+  .back img { width: 20px; height: 20px; }
+  .mobileUpload { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-left: auto; margin-right: -10px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+  .root .mobileSearch { display: flex; width: 100%; margin: 0 0 16px; }
+  .mobileSearch input { font-size: 16px; }
+  .listHeader { flex-wrap: nowrap; align-items: center; min-height: 56px; margin: 0; }
+  .listHeader h2 { font-size: 16px; }
+  .listControls { gap: 6px; }
+  .viewToggle button[aria-pressed="true"] { display: none; }
+  .viewToggle button { min-width: 40px; background: var(--color-bg-surface); }
+  .viewToggle button:first-child img { content: url("/assets/design/dashboard/list.svg"); }
+  .viewToggle button:last-child img { content: url("/assets/design/dashboard/grid.svg"); }
+  .materialGrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px 24px; padding: 0 5px; }
+  .materialList { border: 0; border-radius: 0; overflow: visible; }
+  .tableScroll { overflow: visible; }
+  .materialTable, .materialTable tbody { display: block; width: 100%; min-width: 0; }
+  .materialTable colgroup, .materialTable thead { display: none; }
+  dialog.mobileConfirm { width: min(300px, calc(100 * var(--vw) - 32px)); padding: 48px 24px 16px; }
+  dialog.mobileConfirm h2 { font-size: 18px; }
+}

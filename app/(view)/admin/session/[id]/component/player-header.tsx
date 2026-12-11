@@ -46,7 +46,7 @@ export function PlayerHeader({ controller: c, onOpenRemote }: { controller: Retu
     <div className={styles.right}>
       <div className={styles.tools}>
         <button type="button" className={styles.tool} aria-label={t("session.joinQr")} title={t("session.joinQr")} onClick={c.openShare}><Image src="/assets/design/player/header-qr.svg" width={20} height={20} alt="" /></button>
-        {lectureRemoteAvailable && <button type="button" className={styles.tool} aria-label={t("session.remote")} title={t("session.remote")} onClick={onOpenRemote}><Image src="/assets/design/player/header-remote.svg" width={20} height={20} alt="" /></button>}
+        {lectureRemoteAvailable && <button type="button" className={styles.tool} aria-haspopup="dialog" aria-label={t("session.remote")} title={t("session.remote")} onClick={onOpenRemote}><Image src="/assets/design/player/header-remote.svg" width={20} height={20} alt="" /></button>}
         <button type="button" className={styles.tool} popoverTarget={menuId} aria-haspopup="dialog" aria-label={settings} title={settings} onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           const menu = document.getElementById(menuId), zoom = uiZoom();

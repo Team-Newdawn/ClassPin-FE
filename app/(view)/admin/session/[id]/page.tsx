@@ -1,13 +1,14 @@
 "use client";
 
+import { MobileLecture } from "./component/mobile-lecture";
 import { PlayerHeader } from "./component/player-header";
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, ListFilter, MessageCircleQuestion, MoreHorizontal, Search, Trash2, X } from "@/app/component/icon/icons";
+import { Check, ChevronLeft, ChevronRight, ListFilter, MoreHorizontal, Search, Trash2, X } from "@/app/component/icon/icons";
 import { ShareDialog } from "@/app/component/dialog/share-dialog";
 import { RemoteDialog } from "./component/remote-dialog";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
-import { QuestionCard, QuestionMeta } from "./component/question-card";
+import { QuestionMeta } from "./component/question-card";
 import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { StatusBadge } from "./component/status-badge";
 import { useSessionAdminController } from "./controller";
@@ -17,19 +18,6 @@ import { PinClusterPopover } from "./component/pin-cluster-popover";
 import { PlayerSidebar } from "./component/player-sidebar";
 import { usePinCluster } from "./component/pin-cluster-controller";
 
-function SessionToggle({ checked, label, onClick }: { checked: boolean; label: string; onClick: () => void }) {
-  return <button
-    type="button"
-    className={`session-toggle ${checked ? "on" : ""}`}
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    onClick={onClick}
-  >
-    <span className="session-toggle-thumb" />
-    <span className="session-toggle-state">{checked ? "ON" : "OFF"}</span>
-  </button>;
-}
 
 import { trapDialogFocus } from "@/app/component/dialog/dialog-focus";
 import { uiZoom } from "@/app/component/layout/ui-zoom";
@@ -43,15 +31,14 @@ export default function SessionAdmin() {
   const {
     prepare, showQuestionLabels,
     ready, session, liveElapsed, audienceCount, slide, questionsBySlide, questionCounts, slideQuestions,
-    selected, visibleQuestions, tab, filter, query, shareOpen, mobileQuestionsOpen, copied,
+    selected, visibleQuestions, tab, filter, query, shareOpen, copied,
     actionError, lectureSaving, presentationError, questionPanelWidth,
     deleteTarget, deletingSlide,
     deleteSlideError, deleteTargetQuestionCount, joinUrl, joinCode, playerWorkspaceRef, filmstripRef,
     handleSlideWheel,
-    closeShare, openMobileQuestions, closeMobileQuestions, changeQuery, changeFilter, selectQuestion,
+    closeShare, changeQuery, changeFilter, selectQuestion,
     selectQuestionFromList, changeSlide,
-    endConfirmOpen, closeEndConfirm, confirmEnd, startedToast, togglePresentationAutoplay, toggleQuestionPins,
-    changePresentationQrPlacement,
+    endConfirmOpen, closeEndConfirm, confirmEnd, startedToast,
     openDeleteSlide,
     closeDeleteSlide, confirmDeleteSlide,
 
@@ -61,7 +48,7 @@ export default function SessionAdmin() {
   if (!ready) return <LoadingScreen />;
   if (!session || !slide) return <div className={`${styles.root} empty-state`}><h1>{t("session.notFound")}</h1><button className="btn primary" onClick={goHome}>{t("common.home")}</button></div>;
 
-  if (prepare) return <LecturePreparation controller={controller} />;
+  if (prepare && !controller.mobileViewport) return <LecturePreparation controller={controller} />;
 
   const selectedPin = selected?.slideIndex === session.currentSlide && Number.isFinite(selected.x) && Number.isFinite(selected.y) ? selected : undefined;
   const openClusterIds = session.showQuestionPins ? expandedIds : undefined;
@@ -73,7 +60,7 @@ export default function SessionAdmin() {
       inert={lectureSaving || endConfirmOpen}
       aria-busy={lectureSaving}
     >
-      <main className="session-admin-main">
+      {controller.mobileViewport ? <MobileLecture key={session.id} controller={controller} onOpenRemote={() => setRemoteOpen(true)} /> : <main className="session-admin-main">
         <PlayerHeader controller={controller} onOpenRemote={() => setRemoteOpen(true)} />
         {presentationError
           ? <div className="login-error" role="alert">{presentationError}</div>
@@ -82,10 +69,6 @@ export default function SessionAdmin() {
         {tab === "live" ? (
           <div className="player-workspace" ref={playerWorkspaceRef}>
             <section className="player-stage">
-              <header className="mobile-remote-heading">
-                <h1>{t("session.mobileRemote")}</h1>
-                <p>{session.title}</p>
-              </header>
               <div className="stage-canvas-wrap" onWheel={handleSlideWheel} onClick={(event) => { if (!(event.target as Element).closest("button, [role='dialog']")) selectQuestion(null); }}>
                 <SlideCanvas
                   slide={slide}
@@ -103,43 +86,6 @@ export default function SessionAdmin() {
                   {openClusterIds && clusterQuestions.length > 0 && <PinClusterPopover key={openClusterIds.join("|")} questions={clusterQuestions} folder={controller.folder ?? null} highlightedId={highlightedId} onHighlight={highlightPin} onClose={closeCluster} />}
                 </SlideCanvas>
               </div>
-              <button type="button" className="mobile-remote-questions" onClick={openMobileQuestions}>
-                <MessageCircleQuestion aria-hidden="true" />
-                <span>{t("session.questionList")}</span>
-                <b>{slideQuestions.length}</b>
-              </button>
-              <section className="mobile-remote-settings" aria-label={t("session.mobileRemoteSettings")}>
-                <div className="mobile-remote-setting">
-                  <span>{t("session.pinLive")}</span>
-                  <SessionToggle
-                    checked={session.showQuestionPins}
-                    label={t(session.showQuestionPins ? "session.turnPinsOff" : "session.turnPinsOn")}
-                    onClick={toggleQuestionPins}
-                  />
-                </div>
-                <div className="mobile-remote-setting">
-                  <span>{t("session.presentationAutoplay")}</span>
-                  <SessionToggle
-                    checked={session.presentationAutoplay}
-                    label={t(session.presentationAutoplay ? "session.turnAutoplayOff" : "session.turnAutoplayOn")}
-                    onClick={togglePresentationAutoplay}
-                  />
-                </div>
-                <div className="mobile-remote-setting">
-                  <label htmlFor="mobile-remote-qr-placement">{t("session.qrPosition")}</label>
-                  <select
-                    id="mobile-remote-qr-placement"
-                    value={session.showPresentationQr ? session.presentationQrPosition : "hidden"}
-                    onChange={(event) => changePresentationQrPlacement(event.target.value)}
-                  >
-                    <option value="hidden">{t("session.qrHidden")}</option>
-                    <option value="top-right">{t("session.qrTopRight")}</option>
-                    <option value="top-left">{t("session.qrTopLeft")}</option>
-                    <option value="bottom-right">{t("session.qrBottomRight")}</option>
-                    <option value="bottom-left">{t("session.qrBottomLeft")}</option>
-                  </select>
-                </div>
-              </section>
               <div className="filmstrip-row">
                 <button type="button" className="filmstrip-arrow" disabled={session.currentSlide === 0} onClick={() => changeSlide(session.currentSlide - 1)} aria-label={t("session.previousSlide")}><ChevronLeft aria-hidden="true" /></button>
                 <div className="filmstrip" ref={filmstripRef}>{session.slides.map((item, index) => {
@@ -171,7 +117,7 @@ export default function SessionAdmin() {
             <div className="question-table"><div className="table-head"><span>{t("common.slide")}</span><span>{t("common.question")}</span><span>{t("common.status")}</span><span>{t("common.createdAt")}</span><span /></div>{visibleQuestions.map((q) => <button className="table-row" key={q.id} onClick={() => selectQuestionFromList(q.id, q.slideIndex)}><span className="slide-cell"><b>{q.slideIndex + 1}</b><small>Slide {q.slideIndex + 1}</small></span><span className="question-text">{q.text}</span><span><StatusBadge status={q.status} /></span><span className="muted">{timeAgo(q.createdAt)}</span><span><ChevronRight /></span></button>)}</div>
           </div>
         )}
-      </main>
+      </main>}
 
       {deleteTarget && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDeleteSlide(); }}>
         <section className="delete-slide-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-slide-title" aria-describedby="delete-slide-description">
@@ -188,15 +134,9 @@ export default function SessionAdmin() {
           </div>
         </section>
       </div>}
-      {shareOpen && <ShareDialog code={joinCode} joinUrl={joinUrl} copied={copied} onCopy={copyJoinLink} onClose={closeShare} onShowOnPresentation={() => { closeShare(); openPresentation(); }} />}
-      {remoteOpen && <RemoteDialog key={session.id} sessionId={session.id} onClose={() => setRemoteOpen(false)} />}
-      {mobileQuestionsOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeMobileQuestions(); }}>
-        <section className="mobile-questions-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-questions-title">
-          <button type="button" className="modal-close" onClick={closeMobileQuestions} aria-label={t("session.closeQuestions")}><X /></button>
-          <div className="panel-heading"><div><h2 id="mobile-questions-title">{t("session.liveQuestions")}</h2><p>{t("common.currentQuestionsCount", { count: slideQuestions.length })}</p></div></div>
-          <div className="question-stack">{slideQuestions.length ? slideQuestions.map((q) => <QuestionCard key={q.id} question={q} onClick={() => { selectQuestion(q.id); closeMobileQuestions(); }} />) : <div className="no-questions"><MessageCircleQuestion /><b>{t("session.noQuestions")}</b><span>{t("session.noQuestionsHint1")}<br />{t("session.noQuestionsHint2")}</span></div>}</div>
-        </section>
-      </div>}
+      {shareOpen && <ShareDialog code={joinCode} joinUrl={joinUrl} copied={copied} onCopy={copyJoinLink} onClose={closeShare} onShowOnPresentation={controller.mobileViewport ? undefined : () => { closeShare(); openPresentation(); }} />}
+      {/* key는 형제인 MobileLecture(key=session.id)와 겹치면 안 된다. 리모컨은 폴더에 하나라서(LRR-028) 같은 폴더의 다른 자료로 넘어가도 발급한 링크를 그대로 보여 준다. */}
+      {remoteOpen && <RemoteDialog key={`remote:${session.folderId ?? session.id}`} sessionId={session.id} onClose={() => setRemoteOpen(false)} />}
     </div>
     {endConfirmOpen && <div className={styles.root}><div className="modal-backdrop">
       <section className="end-lecture-modal" role="alertdialog" aria-modal="true" aria-labelledby="end-confirm-title" aria-describedby="end-confirm-description" onKeyDown={(event) => { trapDialogFocus(event); if (event.key === "Escape" && !lectureSaving) closeEndConfirm(); }}>

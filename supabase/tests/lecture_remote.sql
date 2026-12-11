@@ -1,6 +1,6 @@
 begin;
 
-select plan(55);
+select plan(64);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -122,6 +122,47 @@ select set_config('request.jwt.claim.sub', '26000000-0000-0000-0000-000000000001
 select public.ohpin_remote_control(current_setting('test.waiting_token'), 0);
 select is(public.ohpin_remote_control(current_setting('test.waiting_token'), 0, '{"show_question_pins":false}')->>'show_question_pins', 'true', 'remote settings do not write outside LIVE');
 select is(public.ohpin_remote_control(current_setting('test.waiting_token'), 0, '{}', true)->>'question_count', '0', 'outside LIVE question history is not returned');
+
+-- 폴더 리모컨(LRR-028): 폴더가 보여 주는 강의를 따라가고, 폴더에 하나만 있고, 폴더의 LIVE가 모두 끝나면 해제된다.
+reset role;
+insert into public.session_folders (id, owner_id, name)
+values ('36000000-0000-0000-0000-000000000001', '16000000-0000-0000-0000-000000000001', 'Remote folder');
+insert into public.courses (id, owner_id, title, folder_id) values
+  ('46000000-0000-0000-0000-00000000000a', '16000000-0000-0000-0000-000000000001', 'A', '36000000-0000-0000-0000-000000000001'),
+  ('46000000-0000-0000-0000-00000000000b', '16000000-0000-0000-0000-000000000001', 'B', '36000000-0000-0000-0000-000000000001');
+insert into public.lectures (id, course_id, title, join_code, status) values
+  ('56000000-0000-0000-0000-00000000000a', '46000000-0000-0000-0000-00000000000a', 'Folder A', 'REMOTEA', 'live'),
+  ('56000000-0000-0000-0000-00000000000b', '46000000-0000-0000-0000-00000000000b', 'Folder B', 'REMOTEB', 'live');
+delete from public.lecture_remotes;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '16000000-0000-0000-0000-000000000001', true);
+select set_config('test.folder_token', public.ohpin_issue_lecture_remote('56000000-0000-0000-0000-00000000000a'), true);
+select set_config('request.jwt.claim.sub', '26000000-0000-0000-0000-000000000001', true);
+select is(public.ohpin_remote_control(current_setting('test.folder_token'), 0)->>'title', 'Folder A', 'without a shown lecture the remote controls the file that issued it');
+
+reset role;
+update public.session_folders set shown_lecture_id = '56000000-0000-0000-0000-00000000000b' where id = '36000000-0000-0000-0000-000000000001';
+set local role authenticated;
+select is(public.ohpin_remote_control(current_setting('test.folder_token'), 0)->>'title', 'Folder B', 'the remote follows the shown lecture of its folder');
+select is(public.ohpin_remote_control(current_setting('test.folder_token'), 0, '{"show_question_pins":false}')->>'show_question_pins', 'false', 'the holder changes the shown lecture');
+reset role;
+select is((select show_question_pins from public.lectures where id = '56000000-0000-0000-0000-00000000000a'), true, 'the file that issued the remote is not changed');
+update public.session_folders set shown_lecture_id = '56000000-0000-0000-0000-000000000005' where id = '36000000-0000-0000-0000-000000000001';
+set local role authenticated;
+select is(public.ohpin_remote_control(current_setting('test.folder_token'), 0)->>'title', 'Folder A', 'a shown lecture outside the folder is ignored');
+
+select set_config('request.jwt.claim.sub', '16000000-0000-0000-0000-000000000001', true);
+select set_config('test.folder_token_b', public.ohpin_issue_lecture_remote('56000000-0000-0000-0000-00000000000b'), true);
+select is((select array_agg(lecture_id) from public.lecture_remotes), array['56000000-0000-0000-0000-00000000000b'::uuid], 'a folder keeps one remote');
+select set_config('request.jwt.claim.sub', '26000000-0000-0000-0000-000000000001', true);
+select throws_ok($$select public.ohpin_remote_control(current_setting('test.folder_token'), 0)$$, 'P0002', 'remote_revoked', 'issuing from another file of the folder revokes the old link');
+
+reset role;
+update public.lectures set status = 'ended' where id = '56000000-0000-0000-0000-00000000000b';
+select is((select count(*) from public.lecture_remotes)::int, 1, 'the folder remote stays while another file is LIVE');
+update public.lectures set status = 'ended' where id = '56000000-0000-0000-0000-00000000000a';
+select is((select count(*) from public.lecture_remotes)::int, 0, 'the folder remote is released when its last LIVE file ends');
 
 select * from finish();
 rollback;

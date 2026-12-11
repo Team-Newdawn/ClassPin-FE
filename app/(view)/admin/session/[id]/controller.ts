@@ -23,7 +23,7 @@ import { uiZoom } from "@/app/component/layout/ui-zoom";
 
 type Tab = "live" | "questions";
 const PRESENTATION_QR_POSITIONS: readonly PresentationQrPosition[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
-const MOBILE_REMOTE_MEDIA = "(max-width: 600px)";
+const MOBILE_REMOTE_MEDIA = "(max-width: 600px), (max-width: 960px) and (max-height: 600px) and (pointer: coarse)";
 
 export const MIN_QUESTION_PANEL = 300;
 export const MAX_QUESTION_PANEL = 560;
@@ -122,7 +122,7 @@ export function useSessionAdminController() {
   const [filter, setFilter] = useState<QuestionStatus | "all">("all");
   const [query, setQuery] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
-  const [mobileQuestionsOpen, setMobileQuestionsOpen] = useState(false);
+  const [mobileViewport, setMobileViewport] = useState(false);
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -149,6 +149,7 @@ export function useSessionAdminController() {
   useEffect(() => {
     const media = window.matchMedia(MOBILE_REMOTE_MEDIA);
     const showMobileRemote = () => {
+      setMobileViewport(media.matches);
       if (media.matches) setTab("live");
     };
     showMobileRemote();
@@ -272,15 +273,17 @@ export function useSessionAdminController() {
   }, [search, session, setCurrentSlide]);
 
   useEffect(() => {
-    if (!session || tab !== "live" || shareOpen || deleteSlideId || mobileQuestionsOpen) return;
+    if (!session || tab !== "live" || shareOpen || deleteSlideId) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       if (event.key === "Escape") { setSelectedId(null); return; }
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      // PageDown/PageUp은 발표용 클리커가 보내는 키다.
+      const step = event.key === "ArrowRight" || event.key === "PageDown" ? 1 : event.key === "ArrowLeft" || event.key === "PageUp" ? -1 : 0;
+      if (!step) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), dialog, [role='dialog'], [role='alertdialog'], [role='separator']")) return;
-      const next = session.currentSlide + (event.key === "ArrowRight" ? 1 : -1);
+      const next = session.currentSlide + step;
       if (next < 0 || next >= session.slides.length) return;
       event.preventDefault();
       setSelectedId(null);
@@ -291,7 +294,7 @@ export function useSessionAdminController() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [deleteSlideId, mobileQuestionsOpen, session, setCurrentSlide, shareOpen, t, tab]);
+  }, [deleteSlideId, session, setCurrentSlide, shareOpen, t, tab]);
 
   useEffect(() => {
     if (tab !== "live") return;
@@ -437,7 +440,7 @@ export function useSessionAdminController() {
     filter,
     query,
     shareOpen,
-    mobileQuestionsOpen,
+    mobileViewport,
     copied,
     actionError,
     lectureSaving,
@@ -460,8 +463,6 @@ export function useSessionAdminController() {
     showQuestions: () => setTab("questions"),
     openShare: () => setShareOpen(true),
     closeShare: () => setShareOpen(false),
-    openMobileQuestions: () => setMobileQuestionsOpen(true),
-    closeMobileQuestions: () => setMobileQuestionsOpen(false),
     changeQuery: setQuery,
     changeFilter: setFilter,
     selectQuestion: setSelectedId,

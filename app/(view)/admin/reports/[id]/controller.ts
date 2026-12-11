@@ -53,7 +53,14 @@ export function useReportEditorController() {
     },
     toggleToc: () => setTocChoice(!tocOpen),
     // The button that was pressed disappears, so focus moves to its counterpart (the open button, or the chat input).
-    toggleChat: () => { setChatChoice(!chatOpen); requestAnimationFrame(() => document.getElementById(chatOpen ? "report-chat-open" : "report-chat-input")?.focus()); },
+    toggleChat: () => {
+      setChatChoice(!chatOpen);
+      requestAnimationFrame(() => {
+        const target = chatOpen ? document.getElementById("report-chat-open") :
+          document.querySelector<HTMLElement>("dialog[open] #report-chat-close, aside #report-chat-input:enabled") ?? document.getElementById("report-chat-close");
+        target?.focus();
+      });
+    },
     toggleSidebar: () => setSidebarOpen(!sidebarOpen),
     goToSection: (sectionId: string) => { setActiveId(sectionId); focusSection(sectionId); if (!wide) setTocChoice(false); },
     /** Highlights the last section whose top has scrolled past the top of the document column. */

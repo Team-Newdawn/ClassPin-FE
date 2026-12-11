@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { InsightReportBody } from "../insight/insight-report.ts";
 import { chartSvg } from "./report-chart.ts";
-import { draftReport, parseReportDocument, reportMetrics } from "./report.ts";
+import { draftReport, parseReportDocument, reportMetrics, REPORT_PARTS, reportParts } from "./report.ts";
 
 const metrics = reportMetrics(
   { slides: [1, 2, 3], questions: [
@@ -106,4 +106,14 @@ test("a section chart is a line or bar of labelled, non-negative numbers", () =>
   for (const bad of [{ ...chart, kind: "pie" }, { ...chart, points: [{ label: "P.1", value: -1 }] }, { ...chart, points: [{ label: 3, value: 1 }] }, "line",
     { ...chart, points: Array.from({ length: 601 }, () => ({ label: "x", value: 0 })) }])
     assert.throws(() => parseReportDocument({ ...base, sections: [{ ...base.sections[0], chart: bad }] }, stored), /INVALID_DOCUMENT/);
+});
+
+test("report selection validates the submitted sections and limits the document to those parts", () => {
+  assert.deepEqual(reportParts(undefined), REPORT_PARTS);
+  for (const invalid of [[], ["flow", "flow"], ["unknown"], "slides", null]) assert.equal(reportParts(invalid), null);
+  const parts = reportParts(["slides", "flow"]);
+  assert.deepEqual(parts, ["flow", "slides"]);
+  const doc = draftReport({ title: "선택", metrics, parts: parts!, analysis: null,
+    questions: [{ page: 1, text: "질문", reactions: 0, pinned: true, answers: [] }] });
+  assert.deepEqual(doc.sections.map((section) => section.title), ["슬라이드별 PIN 질문 흐름", "슬라이드 1"]);
 });

@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
-import { List, Sparkles, Square } from "@/app/component/icon/icons";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { List, Square, X } from "@/app/component/icon/icons";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
 import { ExportDialog } from "@/app/component/dialog/export-dialog";
 import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { reportMessage, reportRequest } from "@/app/_controller/workspace/use-report";
 import { chartSvg } from "@/app/_model/report/report-chart";
 import { CHAT_QUESTIONS_PER_REPORT, METRIC_NONE, parseReportText, reportDate, type ReportMetrics, CHAT_FILE_ACCEPT, type DraftProgress, type ReportSection, type TextRun } from "@/app/_model/report/report";
+import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useReportEditorController } from "./controller";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
 import { ReportSwitcher } from "./component/report-switcher";
@@ -117,8 +118,37 @@ function DocSummary({ metrics, material }: { metrics: ReportMetrics; material: C
   </>;
 }
 
+const chatSheetQuery = "(max-width: 767px)";
+function watchChatSheet(update: () => void) {
+  const media = window.matchMedia(chatSheetQuery);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+
+function ChatPanel({ open, onDismiss, label, children }: { open: boolean; onDismiss: () => void; label: string; children: ReactNode }) {
+  const mobile = useSyncExternalStore(watchChatSheet, () => window.matchMedia(chatSheetQuery).matches, () => false);
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const sheet = ref.current;
+    if (!sheet) return;
+    if (open && !sheet.open) sheet.showModal();
+    if (!open && sheet.open) sheet.close();
+  }, [open, mobile]);
+
+  if (!mobile) return <aside id="report-chat" className={styles.chat} data-open={open} aria-label={label}>{children}</aside>;
+  return <dialog id="report-chat" ref={ref} className={styles.chat} aria-label={label}
+    onCancel={event => { event.preventDefault(); onDismiss(); }}
+    onClick={event => {
+      if (!open || event.target !== event.currentTarget) return;
+      const box = event.currentTarget.getBoundingClientRect();
+      if (event.clientY < box.top || event.clientY > box.bottom || event.clientX < box.left || event.clientX > box.right) onDismiss();
+    }}>{children}</dialog>;
+}
+
 export default function ReportEditorPage() {
   const c = useReportEditorController();
+  const { locale, t } = useLanguage();
+  const tocLabel = locale === "ko" ? "목차" : "Contents";
   const { report, doc, sections, material, pending, busy } = c;
   const chatEnd = useRef<HTMLDivElement>(null), dataButton = useRef<HTMLButtonElement>(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -136,18 +166,20 @@ export default function ReportEditorPage() {
     <div className={styles.workspace} data-chat={c.chatOpen || undefined}>
     <section className={styles.canvas} aria-label="리포트">
     <header className={styles.header}>
-      <button type="button" className={styles.iconButton} aria-expanded={c.tocOpen} aria-controls="report-toc" aria-label={c.tocOpen ? "목차 닫기" : "목차 열기"} onClick={c.toggleToc}><List /></button>
+      <Link href="/admin/reports" className={styles.mobileBack} aria-label={t("analysisList.reports")}><Image src="/assets/design/folder/back.svg" alt="" width={24} height={24} /></Link>
+      <button type="button" className={`${styles.iconButton} ${styles.desktopToc}`} aria-expanded={c.tocOpen} aria-controls="report-toc" aria-label={c.tocOpen ? "목차 닫기" : "목차 열기"} onClick={c.toggleToc}><List /></button>
       <ReportSwitcher reportId={report.id} materialId={report.materialId} title={doc?.title || report.title} />
       <div className={styles.actions}>
-        <button type="button" className={`btn secondary ${styles.share}`} aria-haspopup="dialog" disabled={!ready} onClick={() => c.setExportOpen(true)}>{editorIcon("share")}공유</button>
-        {!c.chatOpen && <button id="report-chat-open" type="button" className={`${styles.iconButton} ${styles.openChat}`} aria-expanded={false} aria-controls="report-chat" aria-label="AI 리포트 도우미 열기" title="AI 리포트 도우미" onClick={c.toggleChat}>
-          <Image src="/assets/design/spark.svg" alt="" width={14} height={14} /></button>}
+        <button type="button" className={`btn secondary ${styles.share}`} aria-label="공유" aria-haspopup="dialog" disabled={!ready} onClick={() => c.setExportOpen(true)}>{editorIcon("share")}<span>공유</span></button>
+        {!c.chatOpen && <button id="report-chat-open" type="button" className={`${styles.iconButton} ${styles.openChat}`} aria-expanded={false} aria-controls="report-chat" aria-label={locale === "ko" ? "AI 리포트 도우미 열기" : "Open AI assistant"} title="AI 리포트 도우미" onClick={c.toggleChat}>
+          <Image src="/assets/design/spark.svg" alt="" width={14} height={14} /><span className={styles.mobileChatLabel}>{locale === "ko" ? "AI 도우미" : "Ask AI"}</span></button>}
       </div>
     </header>
     {c.error && <div role="alert" className={styles.banner} data-tone="error"><p>{c.error}</p></div>}
 
     <div className={styles.canvasBody}>
-      {c.tocOpen && <nav id="report-toc" className={styles.toc} aria-label="목차">
+      {sections.length > 0 && <button type="button" className={styles.mobileToc} aria-expanded={c.tocOpen} aria-controls="report-toc" onClick={c.toggleToc}><List aria-hidden="true" />{tocLabel}<span aria-hidden="true">{c.tocOpen ? "−" : "+"}</span></button>}
+      {c.tocOpen && <nav id="report-toc" className={styles.toc} aria-label={tocLabel}>
         <ol>{sections.map((section, index) => <li key={section.id}>
           <button type="button" aria-current={c.active?.id === section.id ? "location" : undefined} onClick={() => c.goToSection(section.id)}><span>{pad(index + 1)}</span>{untitled(section.title)}</button>
         </li>)}</ol>
@@ -167,7 +199,7 @@ export default function ReportEditorPage() {
             <h1 className={styles.title}>{doc.title}</h1>
             <p className={styles.meta}>{[reportDate(doc.metrics), doc.metrics.durationMinutes !== null && `진행 ${doc.metrics.durationMinutes}분`,
               doc.metrics.audience !== null && `참여 ${doc.metrics.audience}명`, `질문 ${doc.metrics.questions}건`].filter(Boolean).join(" · ")}</p>
-            <DocSummary metrics={doc.metrics} material={material} />
+            {(!report.parts || report.parts.includes("overview")) && <DocSummary metrics={doc.metrics} material={material} />}
             {sections.map((section, index) => {
               const slide = section.slide ? material?.slides[section.slide - 1] : undefined;
               return <section key={section.id} id={`section-${section.id}`} data-section={section.id} className={styles.section} tabIndex={-1} aria-labelledby={`section-title-${section.id}`}>
@@ -185,13 +217,12 @@ export default function ReportEditorPage() {
     </div>
     </section>
 
-      <aside id="report-chat" className={styles.chat} data-open={c.chatOpen} aria-label="AI 리포트 도우미">
+      <ChatPanel open={c.chatOpen} onDismiss={c.toggleChat} label={locale === "ko" ? "AI 리포트 도우미" : "AI report assistant"}>
         <div className={styles.chatHead}>
-          <button type="button" className={styles.sheetToggle} aria-expanded={c.chatOpen} aria-controls="report-chat-body" onClick={c.toggleChat}><Sparkles aria-hidden="true" />AI 리포트 도우미 · {questionsLabel(report.questionsLeft)}</button>
           <h2><Image src="/assets/design/report-chat/spark.svg" alt="" width={24} height={24} />AI 리포트 도우미</h2>
           {report.messages.length > 0 && <button type="button" className={styles.newChat} aria-haspopup="dialog" disabled={Boolean(pending) || busy} onClick={() => setResetOpen(true)}>새 대화</button>}
-          <button type="button" className={`${styles.iconButton} ${styles.closeChat}`} aria-expanded aria-controls="report-chat" aria-label="AI 리포트 도우미 닫기" title="닫기" onClick={c.toggleChat}>
-            <Image src="/assets/design/report-chat/panel-collapse.svg" alt="" width={20} height={18} /></button>
+          <button type="button" className={`${styles.iconButton} ${styles.closeChat}`} id="report-chat-close" aria-expanded aria-controls="report-chat" aria-label={locale === "ko" ? "AI 리포트 도우미 닫기" : "Close AI assistant"} title="닫기" onClick={c.toggleChat}>
+            <X className={styles.sheetClose} aria-hidden="true" /><Image src="/assets/design/report-chat/panel-collapse.svg" alt="" width={20} height={18} /></button>
         </div>
         <div id="report-chat-body" className={styles.chatBody}>
           <div role="log" aria-label="AI 대화 기록" aria-busy={Boolean(pending)} className={styles.log}>
@@ -250,7 +281,7 @@ export default function ReportEditorPage() {
             </div>
           </form>
         </div>
-      </aside>
+      </ChatPanel>
     </div>
     {/* Figma 329:69652 */}
     {resetOpen && <ConfirmDialog compact title="새 대화를 시작할까요?" description={<><b>({questionsLabel(report.questionsLeft)})</b>{"지금까지의 대화가 지워지고 되돌릴 수 없어요.\n남은 질문 수는 그대로예요."}</>}

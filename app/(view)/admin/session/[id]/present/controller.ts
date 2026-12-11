@@ -349,13 +349,15 @@ export function useSessionPresentationController() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!session || panel) return;
+      // 클리커(PageDown/PageUp)는 목록이나 PIN 묶음이 열려 있어도 슬라이드를 넘긴다. 넘어가면 둘 다 닫힌다.
+      const clicker = event.key === "PageDown" || event.key === "PageUp";
+      if (!session || (panel && !clicker)) return;
       if (event.key === "Escape") {
         setSelectedPinId(null);
         if (expandedIds) closeCluster();
         return;
       }
-      if (expandedIds) return;
+      if (expandedIds && !clicker) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target?.closest("button") && (event.key === " " || event.key === "Enter")) return;
       const isNavigationKey = ["ArrowRight", "PageDown", " ", "ArrowLeft", "PageUp", "Home", "End"].includes(event.key);

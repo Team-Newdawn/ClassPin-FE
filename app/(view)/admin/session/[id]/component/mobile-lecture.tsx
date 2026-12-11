@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { lectureRemoteAvailable } from "@/app/_controller/live/use-lecture-remote";
 import { QRCodeSVG } from "qrcode.react";
@@ -80,7 +81,11 @@ export function MobileLecture({ controller: c, onOpenRemote }: { controller: Con
   const next = <button className={styles.icon} aria-label={t("session.nextSlide")} disabled={current + 1 >= session.slides.length} onClick={() => c.changeSlide(current + 1)}><Icon name="next" size={20} /></button>;
   const noteStatus = c.noteSavingSlideId === slide.id ? t("session.speakerNotesSaving") : c.noteDirty ? t("session.speakerNotesPending") : c.noteSavedSlideId === slide.id ? t("session.speakerNotesSaved") : "";
   return <main className={styles.root}>
-    <header className={styles.header}><div className={styles.heading}><span className={styles.badge} data-live={live}>● {live ? `LIVE ${c.liveElapsed ?? ""}` : copy("준비 중", "Preparing")}</span><FileSwitcher session={session} prepare={prepare} /></div>
+    <header className={styles.header}>
+      <Link className={styles.icon} href={c.folderHref} aria-label={t("session.backToFolder")}>
+        <Image src="/assets/design/prepare/back.svg" alt="" width={24} height={24} />
+      </Link>
+      <div className={styles.heading}><span className={styles.badge} data-live={live}>● {live ? `LIVE ${c.liveElapsed ?? ""}` : copy("준비 중", "Preparing")}</span><FileSwitcher session={session} prepare={prepare} /></div>
       <div className={styles.tools}>
         {!prepare && <button className={styles.icon} aria-label={t("session.questionList")} onClick={() => openSheet("questions")}><Icon name="questions" /></button>}
         {lectureRemoteAvailable && <button className={styles.icon} aria-haspopup="dialog" aria-label={t("session.remote")} onClick={onOpenRemote}><Icon name="phone" /></button>}

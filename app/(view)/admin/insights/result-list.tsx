@@ -27,36 +27,40 @@ export function ResultList({ reports = false }: { reports?: boolean }) {
 
   return <main className={`${shell.shell} ${styles.listShell} ${c.sidebarOpen ? "" : shell.collapsed}`}>
     <FolderTreeSidebar mobileNav folders={c.folders} open={c.sidebarOpen} onToggle={c.toggleSidebar} />
-    <div className={styles.root}>
+    <div className={styles.root} onScrollCapture={event => {
+        event.currentTarget.querySelectorAll("table details[open]").forEach(menu => menu.removeAttribute("open"));
+      }}>
       <header className={styles.header}>
         <div><h1>{t("nav.insights")}</h1><p>{t("analysisList.intro")}</p></div>
         <AdminSearch className={styles.search} placeholder={t("analysisList.search")} value={c.query} onChange={(e) => c.setQuery(e.target.value)} />
       </header>
-      <nav aria-label={t("analysisList.tabs")} className={styles.tabs}>
-        <Link href="/admin/insights" aria-current={reports ? undefined : "page"}>{t("analysisList.results")}</Link>
-        <Link href="/admin/reports" aria-current={reports ? "page" : undefined}>{t("analysisList.reports")}</Link>
-      </nav>
-      <div className={styles.filters}>
-        <details className={styles.folder} name="analysis-list-menu"
-          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.removeAttribute("open"); }}
-          onKeyDown={(e) => { if (e.key === "Escape") closeActionMenu(e.currentTarget); }}>
-          <summary aria-label={t("analysisList.selectFolder", { name: c.selectedFolder })}><span>{c.selectedFolder}</span><b>{c.count}</b>{icon("analysis/folder-chevron", 24)}</summary>
-          <div className={styles.folderMenu}>
-            {c.options.map((folder) => <button type="button" key={folder.id} aria-pressed={c.folderId === folder.id}
-              onClick={(e) => { c.selectFolder(folder.id); closeActionMenu(e.currentTarget); }}>
-              {folder.name}{c.folderId === folder.id && icon("analysis/check", 20)}
-            </button>)}
-          </div>
-        </details>
-        <select className={styles.sort} aria-label={t("analysisList.sort")} value={c.sort} onChange={(e) => c.setSort(e.target.value)}>
-          <option value="recent">{t("folders.sortRecent")}</option><option value="name">{t("folders.sortName")}</option>
-        </select>
+      <div className={styles.listToolbar}>
+        <nav aria-label={t("analysisList.tabs")} className={styles.tabs}>
+          <Link href="/admin/insights" aria-current={reports ? undefined : "page"}>{t("analysisList.results")}</Link>
+          <Link href="/admin/reports" aria-current={reports ? "page" : undefined}>{t("analysisList.reports")}</Link>
+        </nav>
+        <div className={styles.filters}>
+          <details className={styles.folder} name="analysis-list-menu"
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.removeAttribute("open"); }}
+            onKeyDown={(e) => { if (e.key === "Escape") closeActionMenu(e.currentTarget); }}>
+            <summary aria-label={t("analysisList.selectFolder", { name: c.selectedFolder })}><span>{c.selectedFolder}</span><b>{c.count}</b>{icon("analysis/folder-chevron", 24)}</summary>
+            <div className={styles.folderMenu}>
+              {c.options.map((folder) => <button type="button" key={folder.id} aria-pressed={c.folderId === folder.id}
+                onClick={(e) => { c.selectFolder(folder.id); closeActionMenu(e.currentTarget); }}>
+                {folder.name}{c.folderId === folder.id && icon("analysis/check", 20)}
+              </button>)}
+            </div>
+          </details>
+          <select className={styles.sort} aria-label={t("analysisList.sort")} value={c.sort} onChange={(e) => c.setSort(e.target.value)}>
+            <option value="recent">{t("folders.sortRecent")}</option><option value="name">{t("folders.sortName")}</option>
+          </select>
+        </div>
       </div>
       {c.listError ? <p className={shell.error} role="alert">{c.listError}</p>
         : c.loading ? <p className={shell.empty} role="status">{t("insight.loading")}</p>
         : !c.count ? <p className={shell.empty}>{t(c.empty ? reports ? "analysisList.noReports" : "analysisList.noResults" : "analysisList.noMatches")}</p>
         : <>
-          <div className={styles.tableWrap} onScroll={(e) => e.currentTarget.querySelectorAll("details[open]").forEach((menu) => menu.removeAttribute("open"))}>
+          <div className={styles.tableWrap}>
             <table className={styles.table} aria-label={t("analysisList.list", { name: label })}>
               <thead><tr>{[t("analysisList.lectureName"), t("folders.pin"), t("folders.folderLabel"), t("common.question"), t("analysisList.created"), ""].map((heading) => <th scope="col" key={heading} aria-label={heading || t("analysisList.menu")}>{heading}</th>)}</tr></thead>
               <tbody>{c.rows.map((row) => {

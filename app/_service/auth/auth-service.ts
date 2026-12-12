@@ -1,4 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
+import type { OnboardingAnswers } from "@/app/_model/core/onboarding";
+import { RestError, restRequest } from "@/app/_infrastructure/rest/request";
 import {
   fetchOwnProfile,
   getSupabaseClient,
@@ -26,4 +28,24 @@ export function observeAuthSession(onSession: (session: Session | null) => void)
     active = false;
     data.subscription.unsubscribe();
   };
+}
+
+export type OnboardingFinishReason = "completed" | "started_early";
+
+/** 신규 강사 온보딩 설문 상태. `required`일 때만 설문을 연다. demo 모드에는 설문이 없다. */
+export async function fetchOnboardingStatus() {
+  const client = getSupabaseClient();
+  if (!client) return "not_required";
+  return (await restRequest<{ status: "not_required" | "required" | "finished" }>(client, "/me/onboarding")).status;
+}
+
+/** 답변과 종료 방식을 한 번에 저장한다. 409(대상이 아닌 계정)는 저장할 것이 없으므로 완료로 본다. */
+export async function finishOnboarding(answers: OnboardingAnswers, finishReason: OnboardingFinishReason) {
+  const client = getSupabaseClient();
+  if (!client) return;
+  try {
+    await restRequest(client, "/me/onboarding", "PUT", { ...answers, finishReason });
+  } catch (error) {
+    if (!(error instanceof RestError && error.status === 409)) throw error;
+  }
 }

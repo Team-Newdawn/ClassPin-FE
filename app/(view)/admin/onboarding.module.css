@@ -1,0 +1,45 @@
+/* 신규 강사 온보딩 설문 (Figma 329:62523, 329:62568, 329:62610, 329:62646). 배경과 로고 자리는 로그인 화면과 같다. */
+.root{position:relative;min-height:calc(100 * var(--dvh));background:url(/assets/design/auth/glow.svg) center bottom -2147px/3405px 3146px no-repeat var(--color-bg-page);line-height:1.3;letter-spacing:-.005em}
+.logo{position:absolute;top:40px;left:80px}
+.body{width:884px;max-width:calc(100% - 40px);min-height:calc(100 * var(--dvh));margin:0 auto;padding:clamp(64px,calc(50 * var(--dvh) - 390px),150px) 0;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.question{display:flex;flex-direction:column;gap:32px}
+.heading{display:grid;gap:8px;text-align:center;word-break:keep-all}
+.heading h1{margin:0;font-size:28px;font-weight:700;line-height:1.3}
+.heading p{margin:0;font-size:16px}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.choice,.adjust{min-width:80px;min-height:54px;padding:0 20px;border:1px solid var(--color-border);border-radius:16px;background:var(--color-bg-surface);color:var(--color-text-primary);font-size:18px;font-weight:500;line-height:1.3;letter-spacing:inherit;word-break:keep-all;cursor:pointer}
+.choice:hover,.adjust:hover:enabled{border-color:var(--color-border-strong)}
+.choice[aria-pressed=true]{border-color:var(--pin-blue-500);background:var(--color-brand-subtle);box-shadow:inset 0 0 0 1px var(--pin-blue-500)}
+/* 4/4 어려운 점과 3/4의 두 선택지는 한 열이다. 4/4만 글을 왼쪽에 맞춘다. */
+.question[data-step="2"] .choices,.question[data-step="3"] .choices{grid-template-columns:1fr}
+.question[data-step="3"] .heading,.question[data-step="3"] .choice{text-align:left}
+.stepper{display:flex;gap:16px}
+.stepper .choice{flex:1}
+.adjust{display:flex;align-items:center;gap:8px;padding:0 16px;color:var(--color-text-secondary)}
+.adjust svg{width:30px;height:30px;stroke-width:1.5}
+.footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.progress{display:flex;align-items:center;gap:24px;font-size:12px}
+.progress progress{width:236px;height:6px;border:0;border-radius:3px;overflow:hidden;appearance:none;background:var(--color-bg-surface)}
+.progress progress::-webkit-progress-bar{background:var(--color-bg-surface)}
+.progress progress::-webkit-progress-value{border-radius:3px;background:var(--color-brand)}
+.progress progress::-moz-progress-bar{border-radius:3px;background:var(--color-brand)}
+.actions{display:flex;gap:12px}
+.actions button{min-width:60px;height:54px;padding:0 20px;border:1px solid var(--color-border);border-radius:999px;background:var(--color-bg-surface);color:var(--color-text-primary);font-size:14px;font-weight:600;line-height:1.3;letter-spacing:inherit;white-space:nowrap;cursor:pointer}
+.actions button:hover:enabled{border-color:var(--color-border-strong)}
+.root button:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+.root button:disabled{opacity:.55;cursor:default}
+.error{flex-basis:100%;order:-1;margin:0;padding:12px;border-radius:10px;background:var(--color-error-bg);color:var(--color-error);font-size:13px}
+
+@media (max-width: 600px) {
+  .logo { top: max(16px, env(safe-area-inset-top)); left: 20px; }
+  .body { padding: 88px 0 max(24px, env(safe-area-inset-bottom)); }
+  .heading h1 { font-size: 22px; }
+  .choices { grid-template-columns: 1fr; }
+  .choice, .adjust { min-height: 48px; padding-block: 8px; font-size: 16px; }
+  .stepper { gap: 8px; }
+  .adjust { padding: 0 12px; }
+  .footer { flex-direction: column; align-items: stretch; }
+  .progress progress { flex: 1; width: auto; }
+  .actions { flex-wrap: wrap; }
+  .actions button { flex: 1 0 auto; }
+}

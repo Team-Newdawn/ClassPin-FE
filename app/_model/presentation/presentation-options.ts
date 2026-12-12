@@ -21,6 +21,8 @@ export type PresentationOptions = {
   qrEditable?: boolean;
   qrOffset?: { x: number; y: number } | null;
   questionBubbles?: boolean;
+  /** LRR-040: 리모컨이 질문 시트에서 고른 질문. 발표 화면은 이 값이 바뀔 때만 따라 강조한다. */
+  focusedQuestionId?: string | null;
 };
 
 export const clampQrSize = (size: number) => Math.round(Math.min(160, Math.max(64, Number.isFinite(size) ? size : 96)));

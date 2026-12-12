@@ -7,6 +7,7 @@ import { WorkspaceAccount } from "@/app/component/layout/workspace-header";
 import { LanguageSwitcher } from "@/app/component/control/language-switcher";
 import { Search } from "@/app/component/icon/icons";
 import { AdminSearch } from "@/app/component/control/admin-search";
+import { SortMenu } from "@/app/component/control/sort-menu";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
 import { FolderCard } from "./component/folder-card";
@@ -73,9 +74,7 @@ export default function DashboardPage() {
             <div className={styles.listHeader}>
               <h2 id="folder-list-title">{t("folders.lectureFolders")} <span>{visibleSummaries.length}</span></h2>
               <div className={styles.listControls}>
-                <select className={styles.sort} value={sort} onChange={(event) => setSort(event.target.value as "recent" | "name")} aria-label={t("folders.sort")} title={t("folders.updatedBasis")}>
-                  <option value="recent">{t("folders.sortRecent")}</option><option value="name">{t("folders.sortName")}</option>
-                </select>
+                <SortMenu className={styles.sort} value={sort} onChange={setSort} options={[["recent", t("folders.sortRecent")], ["name", t("folders.sortName")]]} label={t("folders.sort")} title={t("folders.updatedBasis")} />
                 <button className={styles.mobileSort} type="button" aria-haspopup="dialog" aria-label={t("folders.sort")} onClick={() => sortDialog.current?.showModal()}>{t(sort === "recent" ? "folders.sortRecent" : "folders.sortName")}<Image src="/assets/design/dashboard/chevron-down.svg" alt="" width={16} height={16} /></button>
                 <dialog className={styles.sortDialog} ref={sortDialog} aria-label={t("folders.sort")} onClick={(event) => {
                   const rect = event.currentTarget.getBoundingClientRect();

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { AdminSearch } from "@/app/component/control/admin-search";
 import { ActionMenu, closeActionMenu } from "@/app/component/control/action-menu";
+import { SortMenu } from "@/app/component/control/sort-menu";
 import { ConfirmDialog } from "@/app/component/dialog/confirm-dialog";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
@@ -51,9 +52,7 @@ export function ResultList({ reports = false }: { reports?: boolean }) {
               </button>)}
             </div>
           </details>
-          <select className={styles.sort} aria-label={t("analysisList.sort")} value={c.sort} onChange={(e) => c.setSort(e.target.value)}>
-            <option value="recent">{t("folders.sortRecent")}</option><option value="name">{t("folders.sortName")}</option>
-          </select>
+          <SortMenu className={styles.sort} value={c.sort} onChange={c.setSort} options={[["recent", t("folders.sortRecent")], ["name", t("folders.sortName")]]} label={t("analysisList.sort")} />
         </div>
       </div>
       {c.listError ? <p className={shell.error} role="alert">{c.listError}</p>

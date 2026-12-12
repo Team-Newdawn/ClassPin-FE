@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, MessageCircleQuestion, X } from "@/app/component/icon/icons";
-import { useCallback, useRef } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, MessageCircleQuestion, X } from "@/app/component/icon/icons";
+import { useCallback, useRef, useState } from "react";
 import { presentationOptions, QR_POSITION_LABELS, QR_POSITIONS, QR_SIZES, type PresentationOptions, type QrPosition } from "@/app/_model/presentation/presentation-options";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useLectureRemote } from "@/app/_controller/live/use-lecture-remote";
@@ -12,6 +12,8 @@ import styles from "./page.module.css";
 export default function LectureRemote() {
   const { locale, t } = useLanguage();
   const { state, lecture, syncError, busy, previous, next, changeSettings, questionsOpen, setQuestionsOpen } = useLectureRemote();
+  // LRR-039: 설정 묶음마다 세부 설정을 접는다. 처음에는 펴져 있고 저장하지 않는다.
+  const [folded, setFolded] = useState({ questions: false, qr: false });
   const questionsRef = useRef<HTMLDialogElement>(null);
   const attachQuestionsRef = useCallback((node: HTMLDialogElement | null) => {
     questionsRef.current = node;
@@ -31,6 +33,8 @@ export default function LectureRemote() {
   const options = presentationOptions({ ...lecture, showQuestionPins: true }, {});
   const changeOptions = (patch: Partial<PresentationOptions>) => changeSettings({ presentation_options: patch });
   const positionLabel = (position: QrPosition) => t(QR_POSITION_LABELS[position]);
+  // LRR-040: 리모컨이 고른 질문. 발표 화면이 이 값을 따라 강조한다.
+  const focusedQuestionId = lecture.presentationOptions?.focusedQuestionId;
   const slideQuestions = lecture.questions?.filter((question) => question.slideIndex === currentSlide);
   const closeQuestions = () => {
     questionsRef.current?.close();
@@ -52,28 +56,37 @@ export default function LectureRemote() {
       <MessageCircleQuestion aria-hidden="true" /><span>{t("session.questionList")}</span><b>{lecture.questionCount}</b>
     </button>
     <section className={styles.settings} aria-label={t("remote.displaySettings")}>
-      <button type="button" className={styles.toggle} role="switch" aria-checked={lecture.showQuestionPins} disabled={disabled} onClick={() => changeSettings({ show_question_pins: !lecture.showQuestionPins })}><span>{t("session.questionDisplay")}</span><i className={styles.switchTrack} aria-hidden="true" /></button>
-      <div className={styles.modes} role="group" aria-label={t("session.questionDisplay")}>
-        {(["pins", "questions", "bubbles"] as const).map(mode => <button key={mode} type="button" aria-pressed={options.questionMode === mode} disabled={disabled || !lecture.showQuestionPins} onClick={() => changeSettings({ show_question_labels: mode === "questions" || mode === "bubbles", presentation_options: { questionBubbles: mode === "bubbles" } })}>{mode === "bubbles" ? (locale === "ko" ? "슬라이드쇼 모드" : "Slideshow mode") : t(mode === "pins" ? "session.pinsOnly" : "session.pinsAndQuestions")}</button>)}
+      <div className={styles.groupHead}>
+        <button type="button" className={styles.fold} aria-expanded={!folded.questions} aria-controls="remote-questions-settings" onClick={() => setFolded({ ...folded, questions: !folded.questions })}><ChevronDown aria-hidden="true" />{t("session.questionDisplay")}</button>
+        <button type="button" className={styles.switch} role="switch" aria-label={t("session.questionDisplay")} aria-checked={lecture.showQuestionPins} disabled={disabled} onClick={() => changeSettings({ show_question_pins: !lecture.showQuestionPins })}><i className={styles.switchTrack} aria-hidden="true" /></button>
       </div>
-      <button type="button" className={styles.toggle} role="switch" aria-checked={lecture.showPresentationQr} disabled={disabled} onClick={() => changeSettings({ show_presentation_qr: !lecture.showPresentationQr })}>
-        <span>{t("session.qrCode")}</span><i className={styles.switchTrack} aria-hidden="true" />
-      </button>
-      <h2>{t("session.qrLayout")}</h2>
-      <div className={styles.positions} role="group" aria-label={t("session.qrPosition")}>
-        {QR_POSITIONS.map(position => <button key={position} type="button" data-position={position} aria-pressed={options.qrPosition === position} disabled={disabled || !lecture.showPresentationQr} onClick={() => {
-          const base = position.endsWith("center") ? lecture.presentationQrPosition : position as typeof lecture.presentationQrPosition;
-          changeSettings({ presentation_qr_position: base, presentation_options: { qrPosition: position, qrBasePosition: base, qrOffset: null } });
-        }}><span className={styles.thumbnail} aria-hidden="true" /><span>{positionLabel(position)}</span></button>)}
+      <div id="remote-questions-settings" className={styles.groupBody} hidden={folded.questions}>
+        <div className={styles.modes} role="group" aria-label={t("session.questionDisplay")}>
+          {(["pins", "questions", "bubbles"] as const).map(mode => <button key={mode} type="button" aria-pressed={options.questionMode === mode} disabled={disabled || !lecture.showQuestionPins} onClick={() => changeSettings({ show_question_labels: mode === "questions" || mode === "bubbles", presentation_options: { questionBubbles: mode === "bubbles" } })}>{mode === "bubbles" ? (locale === "ko" ? "슬라이드쇼 모드" : "Slideshow mode") : t(mode === "pins" ? "session.pinsOnly" : "session.pinsAndQuestions")}</button>)}
+        </div>
       </div>
       <hr />
-      <h2>{t("session.qrSize")}</h2>
-      <div className={styles.sizes} role="group" aria-label={t("session.qrSize")}>
-        {QR_SIZES.map(({ size, label }) => <button key={size} type="button" aria-pressed={options.qrSize === size} disabled={disabled || !lecture.showPresentationQr} onClick={() => changeOptions({ qrSize: size })}><b>{label}</b><small>{size}px</small></button>)}
+      <div className={styles.groupHead}>
+        <button type="button" className={styles.fold} aria-expanded={!folded.qr} aria-controls="remote-qr-settings" onClick={() => setFolded({ ...folded, qr: !folded.qr })}><ChevronDown aria-hidden="true" />{t("session.qrCode")}</button>
+        <button type="button" className={styles.switch} role="switch" aria-label={t("session.qrCode")} aria-checked={lecture.showPresentationQr} disabled={disabled} onClick={() => changeSettings({ show_presentation_qr: !lecture.showPresentationQr })}><i className={styles.switchTrack} aria-hidden="true" /></button>
       </div>
-      <hr />
-      <button type="button" className={styles.toggle} role="switch" aria-checked={options.qrEditable} disabled={disabled || !lecture.showPresentationQr} onClick={() => changeOptions({ qrEditable: !options.qrEditable })}><span>{t("session.qrEditable")}</span><i className={styles.switchTrack} aria-hidden="true" /></button>
-      <p className={styles.editHint}>{t("session.qrEditHint")}</p>
+      <div id="remote-qr-settings" className={styles.groupBody} hidden={folded.qr}>
+        <h2>{t("session.qrLayout")}</h2>
+        <div className={styles.positions} role="group" aria-label={t("session.qrPosition")}>
+          {QR_POSITIONS.map(position => <button key={position} type="button" data-position={position} aria-pressed={options.qrPosition === position} disabled={disabled || !lecture.showPresentationQr} onClick={() => {
+            const base = position.endsWith("center") ? lecture.presentationQrPosition : position as typeof lecture.presentationQrPosition;
+            changeSettings({ presentation_qr_position: base, presentation_options: { qrPosition: position, qrBasePosition: base, qrOffset: null } });
+          }}><span className={styles.thumbnail} aria-hidden="true" /><span>{positionLabel(position)}</span></button>)}
+        </div>
+        <hr />
+        <h2>{t("session.qrSize")}</h2>
+        <div className={styles.sizes} role="group" aria-label={t("session.qrSize")}>
+          {QR_SIZES.map(({ size, label }) => <button key={size} type="button" aria-pressed={options.qrSize === size} disabled={disabled || !lecture.showPresentationQr} onClick={() => changeOptions({ qrSize: size })}><b>{label}</b><small>{size}px</small></button>)}
+        </div>
+        <hr />
+        <button type="button" className={styles.toggle} role="switch" aria-checked={options.qrEditable} disabled={disabled || !lecture.showPresentationQr} onClick={() => changeOptions({ qrEditable: !options.qrEditable })}><span>{t("session.qrEditable")}</span><i className={styles.switchTrack} aria-hidden="true" /></button>
+        <p className={styles.editHint}>{t("session.qrEditHint")}</p>
+      </div>
     </section>
     {questionsOpen && <dialog id="remote-questions" ref={attachQuestionsRef} className={styles.dialog} aria-labelledby="remote-questions-title" onClose={() => setQuestionsOpen(false)} onCancel={(event) => { event.preventDefault(); closeQuestions(); }} onClick={(event) => { if (event.target === event.currentTarget) closeQuestions(); }}>
       <section className={styles.sheet}>
@@ -84,7 +97,7 @@ export default function LectureRemote() {
         {syncError && <p className={styles.error} role="alert">{t("remote.syncError")}</p>}
         {slideQuestions === undefined ? <p className={styles.hint} role="status">{t("remote.loadingQuestions")}</p>
           : slideQuestions.length ? <ul className={styles.questionList} tabIndex={0} aria-label={t("session.questionList")}>{slideQuestions.map((question) => <li key={question.id}>
-            <p>{question.text}</p>
+            <button type="button" aria-pressed={question.id === focusedQuestionId} disabled={!live} onClick={() => changeOptions({ focusedQuestionId: question.id === focusedQuestionId ? null : question.id })}>{question.text}</button>
           </li>)}</ul> : <p className={styles.hint}>{t("session.noQuestions")}</p>}
       </section>
     </dialog>}

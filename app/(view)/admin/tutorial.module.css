@@ -1,0 +1,45 @@
+/* 강사 튜토리얼 모달 (Figma 329:63221, 329:63280, 329:63346, 329:63405; 1200×720). */
+.root{width:min(1200px,calc(100 * var(--vw) - 32px));max-height:calc(100 * var(--dvh) - 32px);overflow:auto;padding:0;border:0;border-radius:var(--radius-modal);background:var(--color-bg-surface);color:var(--color-text-primary);box-shadow:0 20px 60px rgb(5 15 46 / 6%);line-height:1.3;letter-spacing:-.005em}
+.root::backdrop{background:var(--color-overlay)}
+.slot{display:flex;border-bottom:1px solid var(--color-border)}
+.rail{width:300px;flex-shrink:0;display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:40px 40px 32px;background:var(--color-bg-page)}
+.rail > div{display:grid;justify-items:start;gap:24px}
+.logo{zoom:.8}
+.rail h2{margin:0;color:var(--color-brand);font-size:34px;font-weight:700;line-height:1.3;white-space:pre-line}
+.rail ol{display:grid;gap:20px;margin:0;padding:0;list-style:none}
+.rail li{display:flex;align-items:center;gap:12px;color:var(--pin-neutral-300);font-size:20px;font-weight:700}
+.rail li span{font-size:28px}
+.rail li[aria-current]{color:var(--color-text-primary)}
+.content{flex:1;min-width:0;display:flex;flex-direction:column;gap:24px;padding:32px}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.head > div{display:grid;gap:8px}
+.head h3{margin:0;font-size:28px;font-weight:700;line-height:1.3}
+.head p{margin:0;color:var(--color-text-secondary);font-size:18px;white-space:pre-line;word-break:keep-all}
+.close{flex-shrink:0;width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:none;color:var(--color-text-secondary);cursor:pointer}
+.close svg{width:32px;height:32px;stroke-width:1.5}
+/* 영상 칸은 836×449 비율이다. 영상(1672×898)도 같은 비율이라 칸을 꽉 채운다. */
+.shot{aspect-ratio:836/449;overflow:hidden;border:1px solid var(--color-border);background:var(--color-bg-subtle)}
+.shot video{display:block;width:100%;height:100%;object-fit:cover;cursor:pointer}
+.footer{position:relative;display:flex;justify-content:center;gap:8px;padding:24px 40px}
+.footer button{height:44px;min-width:60px;padding:0 20px;border:0;border-radius:999px;font-size:14px;font-weight:600;line-height:1.3;letter-spacing:inherit;cursor:pointer}
+.previous{width:184px;background:var(--color-bg-subtle);color:var(--color-text-primary)}
+.previous:disabled{color:var(--pin-neutral-300);cursor:default}
+.next{width:192px;background:var(--color-brand);color:var(--color-text-inverse)}
+.next:hover{background:var(--color-brand-hover)}
+.footer .skip{position:absolute;left:40px;top:50%;translate:0 -50%;display:flex;align-items:center;min-width:0;margin-left:-12px;padding:0 6px 0 12px;background:none;color:var(--color-text-primary)}
+.skip svg{width:20px;height:20px}
+.root button:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+
+@media (max-width: 700px) {
+  .slot { flex-direction: column; }
+  .rail { width: auto; padding: 20px; }
+  .rail > div { gap: 12px; }
+  .rail h2 { font-size: 22px; white-space: normal; }
+  .rail ol { display: none; }
+  .content { gap: 16px; padding: 20px; }
+  .head h3 { font-size: 20px; }
+  .head p { font-size: 15px; white-space: normal; }
+  .footer { flex-wrap: wrap; padding: 16px 20px; }
+  .footer .skip { position: static; translate: none; flex-basis: 100%; justify-content: flex-start; margin-left: -12px; }
+  .previous, .next { flex: 1; width: auto; }
+}

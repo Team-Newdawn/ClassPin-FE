@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchOnboardingStatus, finishOnboarding, type OnboardingFinishReason } from "@/app/_service/auth/auth-service";
+import type { User } from "@supabase/supabase-js";
+import { fetchOnboardingStatus, finishOnboarding, markTutorialSeen, TUTORIAL_SEEN_KEY, type OnboardingFinishReason } from "@/app/_service/auth/auth-service";
 import { toggleChoice, type OnboardingAnswers, type SessionSize } from "@/app/_model/core/onboarding";
 
 const doneKey = (userId: string) => `ohpin-onboarding-finished:${userId}`;
@@ -36,6 +37,18 @@ export function useOnboardingGate(userId: string | undefined) {
       if (!userId) return;
       try { localStorage.setItem(doneKey(userId), "1"); } catch { /* 저장소를 못 써도 서버가 finished 를 돌려준다. */ }
       setChecked({ userId, required: false });
+    },
+  };
+}
+
+/** 튜토리얼을 아직 보지 않은 계정이면 `open`이 true 다. `close`는 화면에서 바로 닫고 계정에 '본 것'으로 적는다. */
+export function useTutorialGate(user: User | null | undefined) {
+  const [closed, setClosed] = useState(false);
+  return {
+    open: !!user && !user.user_metadata?.[TUTORIAL_SEEN_KEY] && !closed,
+    close: () => {
+      setClosed(true);
+      void markTutorialSeen().catch(() => {});
     },
   };
 }

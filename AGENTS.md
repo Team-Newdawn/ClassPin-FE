@@ -136,6 +136,10 @@ code and use an anonymous Supabase session.
   marked in `localStorage` (`ohpin-onboarding-finished:{userId}`) and not asked again; `not_required` is asked on every load,
   because the backend launch time can move. A failed status read passes through:
   the survey is not an access check.
+- Instructor tutorial (Figma `329:63221`-`329:63405`, 2026-12-12; spec §3.1.2 of the same document): a 4-step intro modal
+  on `/admin/dashboard` only, after the survey, once per account. FE only: closing it in any way writes
+  `ohpin_tutorial_seen` to the Supabase user metadata. Its previews are muted looping MP4 clips recorded from made-up
+  lecture data only; never put real lecture material or real user data in them.
 - Opening a folder shows its material cards with a grid/list view switch. The
   folder page has no Insights tab (removed 2026-10-05).
 - PDF/PPT/PPTX source uploads accept up to 1 GiB. In Supabase mode the browser

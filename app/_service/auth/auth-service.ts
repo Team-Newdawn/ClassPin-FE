@@ -49,3 +49,11 @@ export async function finishOnboarding(answers: OnboardingAnswers, finishReason:
     if (!(error instanceof RestError && error.status === 409)) throw error;
   }
 }
+
+/** Supabase 계정 메타데이터의 키. 값이 있으면 그 계정은 튜토리얼을 본 것이다. */
+export const TUTORIAL_SEEN_KEY = "ohpin_tutorial_seen";
+
+/** 튜토리얼을 본 계정으로 표시한다. 계정에 적으므로 다른 기기에서도 다시 나오지 않는다. 실패하면 다음 접속에 다시 나온다. */
+export async function markTutorialSeen() {
+  await getSupabaseClient()?.auth.updateUser({ data: { [TUTORIAL_SEEN_KEY]: true } });
+}

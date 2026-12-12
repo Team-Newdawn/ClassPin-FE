@@ -544,6 +544,14 @@ export async function markQuestionResolved(questionId: string) {
   await restRequest(client, `/instructor/questions/${encodeURIComponent(questionId)}/resolved`, "PUT");
 }
 
+/** LIVE 강사 창이 열려 있다고 알린다. 신호가 10분 끊기면 서버가 강의를 종료한다. */
+export async function markLecturePresence(lectureId: string) {
+  const client = getSupabaseClient();
+  if (!client) return;
+  const { error } = await client.rpc("ohpin_mark_lecture_presence", { target_lecture_id: lectureId });
+  if (error) throw error;
+}
+
 export async function updateLecture(sessionId: string, values: {
   current_page?: number;
   status?: ClassSession["status"];

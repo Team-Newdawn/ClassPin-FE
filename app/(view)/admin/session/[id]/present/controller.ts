@@ -16,6 +16,7 @@ import { usePinCluster } from "../component/pin-cluster-controller";
 import { usePinLabelMode } from "@/app/_controller/presentation/use-pin-label-mode";
 import { usePresentationOptions } from "@/app/_controller/presentation/use-presentation-options";
 import { usePrefetchNeighborSlides } from "@/app/_controller/presentation/use-prefetch-neighbor-slides";
+import { useLivePresence } from "@/app/_controller/live/use-live-presence";
 
 const CONTROLS_HIDE_DELAY = 2600;
 const PIN_REVEAL_DELAY = 1000;
@@ -172,15 +173,7 @@ export function useSessionPresentationController() {
     };
   }, [presenterScope, instructor, view.detachedFrom]);
 
-  // The auto-end watcher checks the open material's lock independently of folder leadership.
-  useEffect(() => {
-    if (!sessionId || !session?.folderId || !instructor) return;
-    const release = new AbortController();
-    navigator.locks.request(`presentation:${sessionId}`, { mode: "shared", signal: release.signal }, () =>
-      new Promise<void>((resolve) => release.signal.addEventListener("abort", () => resolve()))
-    ).catch(() => {});
-    return () => release.abort();
-  }, [sessionId, session?.folderId, instructor]);
+  useLivePresence(instructor ? sessionId : null, session?.status === "live");
 
   const playback = useMemo(() => {
     if (!showQuestionPins) return EMPTY_PLAYBACK;

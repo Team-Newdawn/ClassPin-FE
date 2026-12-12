@@ -23,7 +23,7 @@
 | 폴더·파일 삭제, 초대·역할 변경·회수 | O | ✕ | ✕ |
 
 - `ACI-003` **editor와 viewer는 종료 리포트를 보기만 한다.** 기존 LRR-003의 editor 리포트 생성 허용을 이 결정으로 대체한다. viewer 응답에서는 발표자 노트를 제외하고, 편집 UI를 렌더링하지 않는다. 파일 역할만 부여받은 계정이 그 파일을 담은 폴더의 다른 파일·썸네일·질문·통계를 보게 해서는 안 된다.
-- `ACI-004` editor/viewer가 강의 관리·발표 창에서 직접 슬라이드를 넘기면 그 창의 로컬 상태만 바뀐다. owner만 서버 `current_page`를 쓴다. 발표 Web Lock과 이탈 60분 자동 종료의 타이머·Web Lock도 owner만 운영한다. owner가 발급한 리모컨을 통한 단일 기기 위임은 기존 계약을 유지한다.
+- `ACI-004` editor/viewer가 강의 관리·발표 창에서 직접 슬라이드를 넘기면 그 창의 로컬 상태만 바뀐다. owner만 서버 `current_page`를 쓴다. 발표 Web Lock과 LIVE 자동 종료 신호(`ohpin_mark_lecture_presence`)도 owner만 운영한다. owner가 발급한 리모컨을 통한 단일 기기 위임은 기존 계약을 유지한다.
 - `ACI-005` 공유는 원본 접근 권한이며 복사가 아니다. editor 업로드의 소유권·Storage 경로·용량은 대상 폴더 owner 기준이고 작업자는 `created_by`로 기록한다. 권한 회수로 자료를 삭제하지 않는다. 파일 이동 시 파일 초대는 파일 ID를 따라가고, 폴더 상속은 이동한 위치에서 다시 계산한다. 소유자 변경은 구현하지 않고 기존 `(folder_id, owner_id)` 복합 FK를 유지한다.
 - `ACI-006` 기존 명세가 editor 권한으로 지정하지 않은 폴더 이름·목적 변경과 파일 이동은 현재 owner 전용 동작을 유지한다. 파일 viewer에게 폴더 관리 권한을 주지 않는다. 이 범위를 확장할 때는 권한표를 먼저 수정한다.
 
@@ -114,7 +114,7 @@ POST는 새 생성 성공 201, 기존 ready 반환 200, 이미 생성 중 202, �
 | `app/_model/core/types.ts`, `_service/class-session-service.ts` | 자료 역할·초대·저장 리포트 DTO, 역할 포함 목록/상태 매핑, 이미지 path 기반 모델, 설정 쓰기 통합 |
 | `_controller/session-store.tsx` | 공유 자료·초대 상태, 권한 변경 반영, 인증 실패 시 실패 캐시 복원 금지, 계정별 캐시 정리 |
 | `(view)/admin/dashboard`, `folders/[id]` | 공유/대기 카드·역할 배지·승인/거절, owner 공유 메뉴, 승인 전 표지 로딩 금지 |
-| `(view)/admin/session/[id]`, `present/controller.ts`, `_controller/use-live-auto-end.ts` | 역할별 UI·키보드/자동 저장 차단, 로컬 페이지 이동, owner만 발표/이탈 Web Lock·타이머 사용 |
+| `(view)/admin/session/[id]`, `present/controller.ts`, `_controller/live/use-live-presence.ts` | 역할별 UI·키보드/자동 저장 차단, 로컬 페이지 이동, owner만 발표 Web Lock·LIVE 신호 사용 |
 | `_service/convert.ts`, `_controller/use-material-upload.ts`, `component/material-upload-dialog.tsx` | 업로드 범위 발급 후 TUS/변환/생성에 동일한 owner·upload ID 전달 |
 | `component/slide-canvas.tsx` 및 이미지 썸네일, 신규 `/api/slide-image` | JWT fetch/Blob 표시·정리, 이미지 권한 재검사. 기존 `/api/pdf` 성능·RLS 유지 |
 | `(view)/admin/session/[id]/report/component/session-end-report.tsx`, `_service/question-summary-service.ts`, `/api/question-summary` | mount 생성 제거, 저장본 GET, owner의 명시적 POST·실패 재시도, report 모드 우회 제거, 저장 지표/PDF 사용 |

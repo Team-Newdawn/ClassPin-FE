@@ -130,6 +130,12 @@ code and use an anonymous Supabase session.
   `/login`, signed-in instructors go to `/admin/dashboard`.
 - The main admin dashboard is folder-first, supports folder-name search, and has
   no persistent sidebar.
+- New-instructor onboarding survey (Figma `329:62523`-`329:62646`, 2026-12-12; spec `docs/ohpin-figma-ui-redesign.md`
+  §3.1.1): the admin guard reads `GET /api/me/onboarding` and shows the 4-question survey in place of the admin screen
+  only on `required`; the backend decides the target (every instructor without an answer, existing accounts included). It saves once with `PUT /api/me/onboarding`. Only a finished account is
+  marked in `localStorage` (`ohpin-onboarding-finished:{userId}`) and not asked again; `not_required` is asked on every load,
+  because the backend launch time can move. A failed status read passes through:
+  the survey is not an access check.
 - Opening a folder shows its material cards with a grid/list view switch. The
   folder page has no Insights tab (removed 2026-10-05).
 - PDF/PPT/PPTX source uploads accept up to 1 GiB. In Supabase mode the browser

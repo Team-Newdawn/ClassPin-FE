@@ -108,6 +108,16 @@ export function useSessionPresentationController() {
     setPinPlayback({ sessionId, currentSlide, showQuestionPins, presentationAutoplay, showQuestionBubbles, shownPinIds: pageQuestions[0] ? [pageQuestions[0].id] : [] });
     setSelectedPinId(null);
   }
+  // LRR-040: 리모컨이 고른 질문. 저장된 값이 바뀔 때만 따라서 가장 나중의 조작이 이긴다(창을 열 때 이미 있던 값은 따르지 않는다).
+  const remoteFocusId = session?.presentationOptions?.focusedQuestionId ?? null;
+  const [remoteFocus, setRemoteFocus] = useState({ sessionId, id: remoteFocusId });
+  if (remoteFocus.sessionId !== sessionId || remoteFocus.id !== remoteFocusId) {
+    setRemoteFocus({ sessionId, id: remoteFocusId });
+    if (remoteFocus.sessionId === sessionId) {
+      if (!remoteFocusId) setSelectedPinId((current) => current === remoteFocus.id ? null : current);
+      else if (pageQuestions.some((question) => question.id === remoteFocusId)) setSelectedPinId(remoteFocusId);
+    }
+  }
   const [pinMilestone, setPinMilestone] = useState<number | null>(null);
 
   useEffect(() => {

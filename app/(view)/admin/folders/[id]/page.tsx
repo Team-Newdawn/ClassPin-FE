@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Folder, MessageCircleQuestion } from "@/app/component/icon/icons";
 import { AdminSearch } from "@/app/component/control/admin-search";
+import { SortMenu } from "@/app/component/control/sort-menu";
 
 import { FolderMaterialCard } from "./component/folder-material-card";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
@@ -71,9 +72,7 @@ export default function FolderPage() {
             <div className={styles.listHeader}>
               <h2>{t("materials.lectureMaterials")} <span>{visibleSessions.length}</span></h2>
               <div className={styles.listControls}>
-                <select className={styles.sort} value={sort} onChange={(event) => setSort(event.target.value as "recent" | "name")} aria-label={t("materials.sort")}>
-                  <option value="recent">{t("folders.sortRecent")}</option><option value="name">{t("folders.sortName")}</option>
-                </select>
+                <SortMenu value={sort} onChange={setSort} options={[["recent", t("folders.sortRecent")], ["name", t("folders.sortName")]]} label={t("materials.sort")} />
                 <div className={styles.viewToggle} role="group" aria-label={t("folders.viewMode")}>
                   {(["grid", "list"] as const).map((mode) => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)} title={t(mode === "grid" ? "folders.gridView" : "folders.listView")}><Image src={`/assets/design/dashboard/${mode}.svg`} alt={t(mode === "grid" ? "folders.gridView" : "folders.listView")} width={20} height={20} /></button>)}
                 </div>

@@ -1,6 +1,6 @@
 begin;
 
-select plan(64);
+select plan(68);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -83,6 +83,10 @@ select throws_ok($$select public.ohpin_remote_control(current_setting('test.old_
 select throws_ok($$select public.ohpin_remote_control(current_setting('test.old_token'), 0, '{"presentation_options":{"qrOffset":{"x":0}}}')$$, '22023', null, 'invalid presentation options rejected');
 select throws_ok($$select public.ohpin_remote_control(current_setting('test.old_token'), 0, '{"presentation_options":{"qrOffset":{"x":0,"y":0,"z":0}}}')$$, '22023', null, 'invalid presentation options rejected');
 select throws_ok($$select public.ohpin_remote_control(current_setting('test.old_token'), 0, '{"presentation_options":{"status":"ended"}}')$$, '22023', null, 'invalid presentation options rejected');
+select is(public.ohpin_remote_control(current_setting('test.old_token'), 0, '{"presentation_options":{"focusedQuestionId":"56000000-0000-0000-0000-0000000000f1"}}')->'presentation_options'->>'focusedQuestionId', '56000000-0000-0000-0000-0000000000f1', 'the remote stores the selected question');
+select is(public.ohpin_remote_control(current_setting('test.old_token'), 0, '{"presentation_options":{"focusedQuestionId":null}}')->'presentation_options'->'focusedQuestionId', 'null'::jsonb, 'the remote clears the selected question');
+select throws_ok($$select public.ohpin_remote_control(current_setting('test.old_token'), 0, '{"presentation_options":{"focusedQuestionId":"not-a-uuid"}}')$$, '22023', null, 'invalid presentation options rejected');
+select throws_ok($$select public.ohpin_remote_control(current_setting('test.old_token'), 0, '{"presentation_options":{"focusedQuestionId":1}}')$$, '22023', null, 'invalid presentation options rejected');
 
 select is(public.ohpin_remote_control(current_setting('test.old_token'), 0)->>'question_count', '1', 'poll includes question count');
 select is(public.ohpin_remote_control(current_setting('test.old_token'), 0)->'questions', 'null'::jsonb, 'closed sheet does not fetch question text');

@@ -132,9 +132,11 @@ export function useLectureRemote() {
     setView((current) => ({ ...current, busy: true }));
     send(step, settings);
   };
+  const clearFocus: LectureRemoteSettings = lecture?.presentationOptions?.focusedQuestionId ? { presentation_options: { focusedQuestionId: null } } : {};
   return {
     state, lecture, syncError, busy, questionsOpen,
-    previous: () => write(-1), next: () => write(1),
+    // 슬라이드를 넘기면 고른 질문(LRR-040)도 함께 푼다.
+    previous: () => write(-1, clearFocus), next: () => write(1, clearFocus),
     changeSettings: (settings: LectureRemoteSettings) => write(0, settings),
     setQuestionsOpen: (open: boolean) => setView((current) => ({ ...current, questionsOpen: open })),
   };

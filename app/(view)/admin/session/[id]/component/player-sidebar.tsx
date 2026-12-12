@@ -2,12 +2,12 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
-import { ChevronDown, FileText, GripVertical, MessageCircleQuestion } from "@/app/component/icon/icons";
+import { FileText, GripVertical, MessageCircleQuestion } from "@/app/component/icon/icons";
 import { MAX_QUESTION_PANEL, MIN_QUESTION_PANEL, type useSessionAdminController } from "../controller";
 import { QuestionSummary } from "./pin-cluster-popover";
 import { QuestionCard } from "./question-card";
 import styles from "./player-sidebar.module.css";
-import { uiZoom } from "@/app/component/layout/ui-zoom";
+import { SortMenu } from "@/app/component/control/sort-menu";
 
 type SidebarTab = "questions" | "notes";
 const TABS: SidebarTab[] = ["questions", "notes"];
@@ -18,7 +18,6 @@ export function PlayerSidebar({ controller }: { controller: ReturnType<typeof us
   const { t } = useLanguage();
   const [tab, setTab] = useState<SidebarTab>("questions");
   const tabRefs = useRef<Record<SidebarTab, HTMLButtonElement | null>>({ questions: null, notes: null });
-  const sortButtonRef = useRef<HTMLButtonElement>(null);
   const {
     session, slide, liveReactions, slideQuestions, panelQuestions, selected,
     questionScope, setQuestionScope, questionSort, setQuestionSort, questionPanelWidth,
@@ -36,7 +35,6 @@ export function PlayerSidebar({ controller }: { controller: ReturnType<typeof us
       : noteSavedSlideId === slide.id
         ? t("session.speakerNotesSaved")
         : t("session.speakerNotesAutosaveHint");
-  const sortLabel = t(questionSort === "empathy" ? "student.sortByEmpathy" : "student.sortByNewest");
 
   const moveTab = (event: KeyboardEvent<HTMLElement>) => {
     const index = TABS.indexOf(tab);
@@ -85,22 +83,7 @@ export function PlayerSidebar({ controller }: { controller: ReturnType<typeof us
             {t(scope === "slide" ? "session.thisSlide" : "common.all")}<span className={styles.chip}>{scope === "slide" ? slideQuestions.length : session.questions.length}</span>
           </button>)}
         </div>
-        <button ref={sortButtonRef} type="button" className={styles.sort} popoverTarget="question-sort-menu" aria-haspopup="menu" aria-label={`${t("student.sortQuestions")}: ${sortLabel}`} onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          const menu = document.getElementById("question-sort-menu"), zoom = uiZoom();
-          if (menu) Object.assign(menu.style, { left: `${Math.max(8, Math.min(box.right / zoom - 150, window.innerWidth / zoom - 158))}px`, top: `${Math.max(8, Math.min(box.bottom / zoom + 6, window.innerHeight / zoom - 98))}px` });
-        }}>{sortLabel}<ChevronDown aria-hidden="true" /></button>
-      </div>
-      <div id="question-sort-menu" popover="auto" className={styles.sortMenu} role="menu" aria-label={t("student.sortQuestions")} onToggle={(event) => { if (event.newState === "open") event.currentTarget.querySelector<HTMLElement>("[aria-checked=true]")?.focus(); }} onKeyDown={(event) => {
-        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-        event.preventDefault();
-        const items = [...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitemradio]")];
-        const index = items.indexOf(document.activeElement as HTMLElement);
-        items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
-      }}>
-        {(["empathy", "latest"] as const).map((sort) => <button key={sort} type="button" role="menuitemradio" aria-checked={questionSort === sort} onClick={(event) => { setQuestionSort(sort); event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); sortButtonRef.current?.focus(); }}>
-          <span aria-hidden="true">{questionSort === sort ? "✓" : ""}</span>{t(sort === "empathy" ? "student.sortByEmpathy" : "student.sortByNewest")}
-        </button>)}
+        <SortMenu className={styles.sort} value={questionSort} onChange={setQuestionSort} options={[["empathy", t("student.sortByEmpathy")], ["latest", t("student.sortByNewest")]]} label={t("student.sortQuestions")} />
       </div>
       <div className={`${styles.list} ${panelQuestions.length ? "" : styles.listEmpty}`}>
         {slideQuestions.length > 0 && <QuestionSummary questions={slideQuestions} folder={controller.folder ?? null} className={styles.summary} refreshKey={slide.id} />}

@@ -79,6 +79,8 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
   }, [questions, visibleQuestionIds]);
   const clusters = useMemo(() => clusterPins(visiblePins.filter((q) => q.anchorKind !== "box" && q.anchorKind !== "path" && !(livePinEffect && (q.id === liveQuestionId || arrivedPins.ids.includes(q.id)))), size.width, size.height).filter((group) => group.length > 1), [visiblePins, size.width, size.height, arrivedPins.ids, livePinEffect, liveQuestionId]);
   const clusteredIds = useMemo(() => new Set(clusters.flatMap((group) => group.map((q) => q.id))), [clusters]);
+  // 목록에서 고른 질문이 묶음 안에 있으면(팝오버로 연 묶음은 제외) 묶음에서 꺼내 낱개 PIN과 말풍선으로 그린다.
+  const focusedPinId = onSelectCluster && !expandedIds && highlightedId === selectedId ? selectedId : null;
   // 말풍선 실제 크기를 재서 PIN 주변의 겹치지 않는 자리로 옮긴다. 모든 말풍선을 표시한다.
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -155,7 +157,7 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
         /* 변환된 슬라이드에는 항상 imageUrl 이 있다. 이미지가 아직/끝내 없을 때 흰 판만 남지 않게 한다. */
           : <div className="slide-placeholder">{slide.pageIndex + 1}</div>}
       {onCanvasClick && <button type="button" className="slide-placement-control" onClick={click} aria-label={t("student.pinTool")} />}
-      {showPins && visiblePins.filter((q) => !clusteredIds.has(q.id) || (!onSelectCluster && (q.id === selectedId || q.id === liveQuestionId))).map((q) => {
+      {showPins && visiblePins.filter((q) => !clusteredIds.has(q.id) || q.id === focusedPinId || (!onSelectCluster && (q.id === selectedId || q.id === liveQuestionId))).map((q) => {
         const isBox = q.anchorKind === "box" && q.width != null && q.height != null;
         const isPath = q.anchorKind === "path" && (q.path?.length ?? 0) >= 2;
         const isLive = liveQuestionId === q.id;
@@ -230,8 +232,8 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
           if (expandedIds?.some((id) => ids.includes(id)) || (highlightedId && ids.includes(highlightedId))) {
             // 각 PIN을 묶음 중심에서 자기 실제 좌표로 이동시킨다(확대·재배치 없음).
             const spots = ordered.map((pin) => [(pin.x! - x) * size.width, (pin.y! - y) * size.height]);
-            return <div key={ids.join("|")} className="pin-cluster-expanded focused" style={style}>
-              {ordered.map((pin, index) => <button key={pin.id} type="button" className={`pin-cluster-spot ${pin.id === highlightedId ? "highlighted" : ""}`} style={{ "--spot-x": `${spots[index][0]}px`, "--spot-y": `${spots[index][1]}px`, animationDelay: `${index * 35}ms` } as React.CSSProperties} onClick={() => onSelectPin?.(pin.id)} aria-label={`${index + 1}. ${t("question.pinAria", { text: pin.text })}`}><span aria-hidden="true">{index + 1}</span></button>)}
+            return <div key={ids.join("|")} className={`pin-cluster-expanded ${focusedPinId ? "" : "focused"}`} style={style}>
+              {ordered.map((pin, index) => pin.id !== focusedPinId && <button key={pin.id} type="button" className={`pin-cluster-spot ${pin.id === highlightedId ? "highlighted" : ""}`} style={{ "--spot-x": `${spots[index][0]}px`, "--spot-y": `${spots[index][1]}px`, animationDelay: `${index * 35}ms` } as React.CSSProperties} onClick={() => onSelectPin?.(pin.id)} aria-label={`${index + 1}. ${t("question.pinAria", { text: pin.text })}`}><span aria-hidden="true">{index + 1}</span></button>)}
             </div>;
           }
           return <Fragment key={ids.join("|")}>

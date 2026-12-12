@@ -187,7 +187,8 @@ code and use an anonymous Supabase session.
   backend and DB store it since 2026-12-11 (`questions.author_name`), so there is no
   anonymous fallback: a backend build older than that rejects a nickname submit with 400.
 - A right-panel question item only selects its slide, dims the slide, and highlights
-  and enlarges its PIN in blue, expanding its cluster if needed. Only clicking a PIN opens the detail dialog; a PIN cluster opens
+  and enlarges its PIN in blue with its bubble; a PIN inside a cluster is taken out and shown the same way
+  (player and presentation, 2026-12-12). Only clicking a PIN opens the detail dialog; a PIN cluster opens
   a popover (AI summary + questions); a popover item enlarges and raises its PIN,
   and clicking that PIN opens the dialog. Answer and
   resolve actions live in that dialog, never inline in the right panel.
@@ -218,7 +219,9 @@ code and use an anonymous Supabase session.
   LIVE. A remote issued from a file in a folder belongs to the folder (LRR-028, 2026-12-11):
   it controls the folder's shown lecture, a folder has one remote, and it is released when
   no file of the folder is LIVE. It never switches files. Reissuing revokes it. Never show
-  its link on the projected presentation.
+  its link on the projected presentation. A question tapped in its sheet is stored as
+  `presentation_options.focusedQuestionId` (LRR-040, 2026-12-12); presentation windows follow that value only when it
+  changes, so the latest action wins, and the player neither follows nor sends it.
 - Lecture state is per file (LRR-038, 2026-12-11): files in a folder share only the join code and the folder's shown
   lecture. Switching files never starts or ends a lecture, and each LIVE elapsed time counts from that lecture's own
   `started_at`; a folder may hold several LIVE files. The folder page shows a `LIVE` badge on every live file; its ▶

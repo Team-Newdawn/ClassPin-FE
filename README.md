@@ -42,6 +42,14 @@ Secret/service-role key는 브라우저에 노출하지 않습니다. 연결 모
 
 로컬 검증은 `.env.example`의 로컬 Supabase와 같은 프로젝트를 사용하는 로컬 BE를 실행한 뒤 `REST_API_URL=http://127.0.0.1:8080`으로 연결합니다. 배포할 때는 프런트 Supabase 설정과 REST 백엔드의 Supabase 프로젝트가 일치해야 합니다. API 대상만 바꿔 다른 프로젝트의 JWT를 보내면 인증이 실패합니다.
 
+### 로컬 회원탈퇴 검증
+
+로컬 강사 프로필 메뉴에서 회원탈퇴를 선택할 수 있습니다. 이 기능은 실제로 데이터를 영구 삭제합니다. 격리된 로컬 환경의 일회용 강사 계정만 사용하세요.
+
+- FE와 BE가 같은 로컬 Supabase를 사용하는지, BE에 `20261213124309_instructor_withdrawal.sql`이 적용되었는지, 로컬 `/v3/api-docs`의 `/api/me`에 `delete`가 있는지 확인합니다. BE 전용 키는 FE에 넣지 않습니다. 서버 준비 방법은 ClassPin-BE의 `docs/account-withdrawal.md`를 참고하세요.
+- 최종 확인 시 `DELETE /api/rest/me`에 본인 JWT만 보냅니다. 204에서만 사용자별 캐시를 삭제하고 로그아웃합니다. 처리 도중 중단된 계정은 로그인 화면에서 직접 재시도할 수 있습니다.
+- 현재 로컬 Supabase에서만 버튼이 활성화되며 프록시도 루프백 서버로만 해당 요청을 보냅니다. 운영 연동은 서버 배포와 검증 후 별도로 활성화해야 합니다.
+
 ## 역할 (roles)
 
 역할은 `admin`과 `participant` 두 개뿐입니다.

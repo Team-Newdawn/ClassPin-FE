@@ -52,25 +52,11 @@
   .mobileHeader > a { gap: 5px; font-size: 24px; }
   .mobileHeader > a img { width: 30px; height: auto; }
   .headerActions { display: flex; align-items: center; }
-  .headerActions > button, .account > summary {
+  .headerActions > button {
     display: grid; place-items: center; width: 44px; height: 44px;
     border: 0; padding: 0; background: transparent; cursor: pointer;
   }
   .headerActions > button:first-child img { width: 20px; height: 20px; }
-  .account { position: relative; }
-  .account > summary::-webkit-details-marker { display: none; }
-  .account > summary span {
-    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px;
-    background: var(--color-text-primary); color: var(--color-text-inverse); font-size: 12px; font-weight: 700;
-  }
-  .account > div {
-    position: absolute; right: 0; top: 44px; min-width: 210px; padding: 16px;
-    display: grid; gap: 12px; border: 1px solid var(--color-border); border-radius: 12px;
-    background: var(--color-bg-surface); box-shadow: var(--shadow-lg);
-  }
-  .account :global(.workspace-account) { display: flex; gap: 8px; align-items: center; }
-  .account :global(.workspace-account-copy) { display: grid; overflow-wrap: anywhere; }
-  .account :global(.logout-btn) { border: 0; background: transparent; }
   .root :global(.admin-page) { padding: 20px 20px calc(90px + env(safe-area-inset-bottom)); gap: 32px; }
   .root :global(.page-head) { gap: 16px; }
   .root :global(.page-head) h1 { font-size: 20px; line-height: 26px; }

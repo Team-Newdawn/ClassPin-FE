@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useRef } from "react";
 import { PinLogo } from "@/app/component/icon/pin-logo";
 import { WorkspaceAccount } from "@/app/component/layout/workspace-header";
-import { LanguageSwitcher } from "@/app/component/control/language-switcher";
 import { Search } from "@/app/component/icon/icons";
 import { AdminSearch } from "@/app/component/control/admin-search";
 import { SortMenu } from "@/app/component/control/sort-menu";
@@ -49,10 +48,7 @@ export default function DashboardPage() {
           <div className={styles.headerActions}>
             <button type="button" aria-label={t("folders.uploadUnfiled")} onClick={requestUpload}><Image src="/assets/design/dashboard/mobile-upload.svg" alt="" width={24} height={24} /></button>
             <button type="button" aria-label={t("folders.newFolder")} onClick={() => openFolderEditor()}><Image src="/assets/design/dashboard/mobile-plus.svg" alt="" width={24} height={24} /></button>
-            <details className={styles.account} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={(event) => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
-              <summary aria-label={t("nav.myWorkspace")}><span>{displayName.slice(0, 2).toUpperCase()}</span></summary>
-              <div><WorkspaceAccount /><LanguageSwitcher /></div>
-            </details>
+            <WorkspaceAccount mobile />
           </div>
         </header>
         <div className="admin-page folder-dashboard">

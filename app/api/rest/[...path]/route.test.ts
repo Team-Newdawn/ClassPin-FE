@@ -1,7 +1,23 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
-import { POST } from "./route.ts";
+import { DELETE, POST } from "./route.ts";
+
+test("account deletion is local only and never falls back to a remote REST origin", async (t) => {
+  const original = process.env.REST_API_URL;
+  const send = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
+  try {
+    process.env.REST_API_URL = "https://api.example.invalid";
+    const response = await DELETE(new Request("http://localhost/api/rest/me", {
+      method: "DELETE", headers: { Authorization: "Bearer test" },
+    }));
+    assert.equal(response.status, 503);
+    assert.equal(send.mock.callCount(), 0);
+  } finally {
+    if (original === undefined) delete process.env.REST_API_URL;
+    else process.env.REST_API_URL = original;
+  }
+});
 
 test("REST proxy drops browser Origin/cookies, preserves JWT/body and streams NDJSON", async () => {
   const server = createServer(async (req, res) => {

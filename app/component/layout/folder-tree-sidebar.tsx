@@ -86,7 +86,7 @@ export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle, mob
         <span>{t("language.label")}</span>
         <LanguageSwitcher />
       </div>
-      <WorkspaceAccount className="folder-tree-account" />
+      <WorkspaceAccount sidebar />
     </div>
   </aside>;
 }

@@ -6,6 +6,8 @@
 .brand>button{width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--color-text-secondary);display:grid;place-items:center}.brand>button:hover{background:var(--color-bg-subtle)}.brand>button svg,.brand>button img{width:20px;height:auto}
 
 .nav{flex:none;display:flex;flex-direction:column;gap:6px}
+.nav a[href="/admin/insights"][aria-current] img { content:url("/assets/design/dashboard/mobile-analysis-active.svg"); }
+.nav a[href="/admin/dashboard"]:not([aria-current]) img { content:url("/assets/design/dashboard/mobile-home-inactive.svg"); }
 .nav a{height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:500;color:var(--color-text-secondary);text-decoration:none}.nav a:hover{background:var(--color-bg-subtle)}.nav a[aria-current=page]{background:var(--color-bg-surface);font-weight:700;color:var(--color-text-primary)}
 
 .folders{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:auto}
@@ -28,7 +30,6 @@
 .footer :global(.workspace-account-copy){flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
 .footer :global(.workspace-account-copy) b{font-size:14px;font-weight:700;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .footer :global(.workspace-account-copy) small{font-size:12px;color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.footer :global(.logout-btn){flex:none;width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--color-text-primary);display:grid;place-items:center}.footer :global(.logout-btn) svg{width:20px;height:20px}
 
 /* 64px rail: icons only, label stays readable by screen readers. */
 .collapsed{padding:28px 12px 20px}
@@ -55,6 +56,5 @@
   .mobileNav .nav a { flex: 1; justify-content: center; height: 48px; border-radius: 24px; }
   .root.mobileNav .nav a span { display: block; position: static; height: auto; width: auto; clip: auto; }
   .mobileNav .nav a[aria-current="page"] { color: var(--color-brand); }
-  .mobileNav a[href="/admin/insights"][aria-current] img { width:24px; height:24px; content:url("/assets/design/dashboard/mobile-analysis-active.svg"); }
-  .mobileNav a[href="/admin/dashboard"]:not([aria-current]) img { content:url("/assets/design/dashboard/mobile-home-inactive.svg"); }
+  .mobileNav a[href="/admin/insights"][aria-current] img { width:24px; height:24px; }
 }

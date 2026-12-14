@@ -9,4 +9,63 @@
 
 
 /* Route-owned semantic rules moved from globals.css. */
-.root :global(.logout-btn){border:0;background:transparent;color:var(--color-text-tertiary);display:grid;place-items:center;padding:0;cursor:pointer}.root :global(.logout-btn):hover{color:var(--color-text-primary)}.root :global(.logout-btn) svg{width:18px}
+.account { position:relative; min-width:0 }
+.trigger {
+  display:flex; align-items:center; justify-content:center; min-width:40px; min-height:40px;
+  gap:8px; list-style:none; cursor:pointer; color:var(--color-text-primary); border-radius:8px;
+}
+.trigger::-webkit-details-marker { display:none }
+.trigger svg { flex:none; width:20px; height:20px }
+.trigger:hover, .account[open] .trigger { box-shadow:inset 0 0 0 1px var(--color-border-strong) }
+.mobile { width:44px; height:44px }
+.mobile .initials {
+  display:grid; place-items:center; width:28px; height:28px; border-radius:6px;
+  background:var(--color-bg-inverse); color:var(--color-text-inverse); font-size:12px; font-weight:700;
+}
+.panel {
+  position:absolute; z-index:10; right:0; top:calc(100% + 6px); padding:6px;
+  width:min(248px,calc(100 * var(--vw) - 28px)); max-height:calc(100 * var(--dvh) - 112px); overflow:auto;
+  border:1px solid var(--color-border); border-radius:14px; background:var(--color-bg-surface); box-shadow:var(--shadow-md);
+}
+.above { position:fixed; inset:auto auto 84px 12px }
+.identity { display:grid; gap:4px; padding:10px; overflow-wrap:anywhere; font-size:14px; line-height:1.4 }
+.identity small { color:var(--color-text-secondary); font-size:12px }
+.identity > div { margin-top:6px }
+.panel > a,.panel > button {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  width:100%; min-height:44px; padding:8px 12px; border:0; border-radius:8px; background:none;
+  color:var(--color-text-primary); text-decoration:none; font:inherit; font-size:14px; font-weight:500; cursor:pointer;
+}
+.panel > a small { font-size:12px; color:var(--color-text-secondary) }
+.panel > button:hover,.panel > a:hover,.close:hover { background:var(--color-bg-subtle) }
+.panel hr { margin:5px 6px; border:0; border-top:1px solid var(--color-border) }
+.panel .danger { color:var(--color-error-hover) }
+.panel .danger:hover { background:var(--color-error-bg) }
+.account :focus-visible,.withdraw :focus-visible { outline:2px solid var(--color-brand); outline-offset:-2px }
+.withdraw {
+  width:min(440px,calc(100 * var(--vw) - 32px)); max-height:calc(100 * var(--dvh) - 32px);
+  margin:auto; padding:0; border:0; border-radius:var(--radius-modal); background:var(--color-bg-surface);
+  box-shadow:var(--shadow-lg); color:var(--color-text-primary); font-size:14px; line-height:1.55;
+  text-align:left; word-break:keep-all; overflow-wrap:anywhere;
+}
+.withdraw::backdrop { background:var(--color-overlay) }
+.withdraw header,.withdraw footer {
+  position:sticky; display:flex; align-items:center; gap:8px; padding:16px 24px; background:var(--color-bg-surface);
+}
+.withdraw header { top:0; justify-content:space-between; padding:12px 12px 6px 24px }
+.withdraw h2 { margin:0; font-size:20px; line-height:1.4 }
+.withdraw button { min-height:44px; border:none; background:none; cursor:pointer; font:inherit; font-weight:600; color:inherit }
+.close { display:grid; place-items:center; width:44px; flex:none; border-radius:50% }
+.body { padding:0 24px }
+.body p { margin:0; color:var(--color-text-secondary) }
+.withdraw .body ul { margin:16px 0 12px; padding:14px 12px 14px 32px; list-style:disc; background:var(--color-bg-page); border-radius:12px }
+.body li + li { margin-top:4px }
+.body label { display:flex; align-items:center; min-height:44px; gap:10px; cursor:pointer }
+.body input { flex:none; width:18px; height:18px; margin:0; accent-color:var(--color-brand) }
+.body .pending { margin-top:10px; font-size:13px; color:var(--color-error-hover) }
+.withdraw footer { bottom:0 }
+.withdraw footer button { flex:1; border-radius:999px; background:var(--color-bg-subtle) }
+.withdraw footer button:last-child:not(:disabled) { background:var(--color-error-hover); color:var(--color-text-inverse) }
+.withdraw button:disabled { cursor:not-allowed }
+.body .email { font-weight:600; margin-bottom:8px; overflow-wrap:anywhere; color:var(--color-text-primary) }
+.withdraw footer button:disabled { background:var(--color-error-bg); color:var(--color-error-hover); cursor:not-allowed }

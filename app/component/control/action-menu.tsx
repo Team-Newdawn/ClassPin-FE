@@ -16,7 +16,7 @@ export function closeActionMenu(element: HTMLElement) {
  * with focus or Escape closes it. `floating` pins the panel to the viewport so a table row cannot clip it.
  * The caller owns the look through the class names (including the icon size) and the panel contents through `children`.
  */
-export function ActionMenu({ name, label, title = label, disabled = false, busy = false, floating = false, className, triggerClassName, panelClassName, children }: {
+export function ActionMenu({ name, label, title = label, disabled = false, busy = false, floating = false, className, triggerClassName, panelClassName, trigger, children }: {
   name: string;
   label: string;
   title?: string;
@@ -26,6 +26,7 @@ export function ActionMenu({ name, label, title = label, disabled = false, busy 
   className?: string;
   triggerClassName?: string;
   panelClassName?: string;
+  trigger?: ReactNode;
   children: ReactNode;
 }) {
   return <details className={className} name={name}
@@ -44,7 +45,7 @@ export function ActionMenu({ name, label, title = label, disabled = false, busy 
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.removeAttribute("open"); }}
     onKeyDown={(event) => { if (event.key === "Escape") closeActionMenu(event.currentTarget); }}>
     <summary className={triggerClassName} aria-label={label} title={title} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}>
-      {busy ? <span className="spinner dark" /> : <Image src="/assets/design/dots.svg" alt="" width={18} height={18} />}
+      {busy ? <span className="spinner dark" /> : trigger ?? <Image src="/assets/design/dots.svg" alt="" width={18} height={18} />}
     </summary>
     <div className={panelClassName}>{children}</div>
   </details>;

@@ -6,6 +6,7 @@ import { PinLogo } from "@/app/component/icon/pin-logo";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { LanguageSwitcher } from "@/app/component/control/language-switcher";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
+import { LegalLinks, WithdrawalDialog } from "@/app/component/layout/workspace-header";
 import { useLoginController } from "./controller";
 import styles from "./page.module.css";
 
@@ -17,7 +18,8 @@ function GoogleIcon() {
 function LoginContent() {
   const { t } = useLanguage();
   const [signup, setSignup] = useState(false);
-  const { configured, loading, redirecting, error, startGoogle } = useLoginController(t("login.startError"));
+  const [retryOpen, setRetryOpen] = useState(false);
+  const { configured, loading, redirecting, error, startGoogle, deleted, pendingUser } = useLoginController(t("login.startError"));
 
   return (
     <main className={styles.root} data-desktop-ui>
@@ -43,21 +45,23 @@ function LoginContent() {
             {t("login.googleHelp")} <span className={styles.contact}>{t("login.contact")}</span>
           </p>
         </div>
+        {deleted && <p role="status" className={styles.demoNote}>{t("account.deleted")}</p>}
+        {pendingUser && <>
+          <p role="status" className={styles.demoNote}>{t("account.resume")}</p>
+          <button type="button" className="btn secondary full" onClick={() => setRetryOpen(true)}>{t("account.resumeAction")}</button>
+          {retryOpen && <WithdrawalDialog key={pendingUser.id} userId={pendingUser.id} onClose={() => setRetryOpen(false)} />}
+        </>}
         {error && <div className={styles.error} role="alert">{error}</div>}
+        <div className={styles.terms}><LegalLinks /></div>
         {signup && (
-          <>
-            <p className={styles.terms}>
-              {t("login.termsPrefix")} <span>{t("login.terms")}</span> {t("login.termsAnd")} <span>{t("login.privacy")}</span>{t("login.termsSuffix")}
-            </p>
-            <div className={styles.onboarding}>
-              <h2>{t("login.stepsTitle")}</h2>
-              <ol>
-                <li>{t("login.stepUpload")}</li>
-                <li>{t("login.stepQr")}</li>
-                <li>{t("login.stepTeach")}</li>
-              </ol>
-            </div>
-          </>
+          <div className={styles.onboarding}>
+            <h2>{t("login.stepsTitle")}</h2>
+            <ol>
+              <li>{t("login.stepUpload")}</li>
+              <li>{t("login.stepQr")}</li>
+              <li>{t("login.stepTeach")}</li>
+            </ol>
+          </div>
         )}
         <div className={styles.student}>
           <div className={styles.divider}>{t("login.studentTitle")}</div>

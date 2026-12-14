@@ -6,9 +6,31 @@ import { RestError, restRequest } from "./request.ts";
 
 const client = (token: string | null, anonymous = false) => ({
   auth: { getSession: async () => ({ data: { session: token ? {
-    access_token: token, user: { is_anonymous: anonymous },
+    access_token: token, user: { id: "owner-id", is_anonymous: anonymous },
   } : null }, error: null }) },
 }) as unknown as SupabaseClient;
+
+test("withdrawal binds the confirmed account, sends only its JWT and requires 204", async (t) => {
+  let status = 204;
+  const send = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(url, "/api/rest/me");
+    assert.equal(init.method, "DELETE");
+    assert.equal(init.body, undefined);
+    assert.deepEqual(init.headers, { Authorization: "Bearer owner" });
+    return new Response(status === 409 ? '{"error":"Withdrawal in progress"}' : null, { status });
+  });
+  const remove = (id = "owner-id", anonymous = false) =>
+    restRequest(client("owner", anonymous), "/me", "DELETE", undefined, id);
+  await assert.rejects(remove("other"));
+  await assert.rejects(remove("owner-id", true));
+  assert.equal(send.mock.callCount(), 0);
+  await remove();
+  for (status of [200, 202, 401, 403, 409, 503]) {
+    await assert.rejects(remove(), (error) => error instanceof RestError && error.status === status
+      && (status !== 409 || error.detail === "Withdrawal in progress"));
+  }
+  assert.equal(send.mock.callCount(), 7);
+});
 
 test("REST forwards the caller JWT and JSON; empty success and API errors are handled", async () => {
   const requests: { url?: string; token?: string; body: string }[] = [];

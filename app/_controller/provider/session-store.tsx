@@ -21,6 +21,7 @@ const DEMO_SESSION_ID = "demo-session";
 
 type Store = {
   ready: boolean;
+  forgetAccount: (userId: string) => void;
   sessions: ClassSession[];
   folders: ClassFolder[];
   createFolder: (input: CreateClassFolderInput) => Promise<ClassFolder>;
@@ -481,6 +482,18 @@ export function SessionStore({ children }: { children: React.ReactNode }) {
     ready,
     sessions,
     folders: shownFolders,
+    forgetAccount(userId) {
+      // pagehide must not write the just-deleted instructor's cache back on redirect.
+      if (ownerId.current === userId) ownerId.current = null;
+      try {
+        localStorage.removeItem(cacheKey(userId));
+        localStorage.removeItem(folderCacheKey(userId));
+        localStorage.removeItem(`ohpin-onboarding-finished:${userId}`);
+        for (const key of Object.keys(localStorage)) {
+          if (key.startsWith(`ohpin-preferences:${userId}:`)) localStorage.removeItem(key);
+        }
+      } catch { /* Browser storage may be blocked. */ }
+    },
     createFolder,
     updateFolder: async (folderId, input) => {
       if (!foldersById.has(folderId)) throw new Error("수정할 폴더를 찾지 못했습니다.");

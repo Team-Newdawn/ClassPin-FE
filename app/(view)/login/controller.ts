@@ -9,7 +9,16 @@ export function useLoginController(startError: string) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"));
-  const { configured, loading, isAdmin, signIn } = useAuth();
+  const { configured, loading, isAdmin, signIn, withdrawalPending, user } = useAuth();
+  const [deleted, setDeleted] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem("ohpin-withdrawn")) return;
+      sessionStorage.removeItem("ohpin-withdrawn");
+      queueMicrotask(() => setDeleted(true));
+    } catch { /* Private browsing may block sessionStorage. */ }
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
 
@@ -28,5 +37,5 @@ export function useLoginController(startError: string) {
     }
   };
 
-  return { configured, loading, redirecting, error, startGoogle };
+  return { configured, loading, redirecting, error, startGoogle, deleted, pendingUser: withdrawalPending ? user : null };
 }

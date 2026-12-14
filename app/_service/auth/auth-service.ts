@@ -10,6 +10,35 @@ import {
 } from "@/app/_infrastructure/supabase/client";
 
 export const authConfigured = supabaseConfigured;
+export const localWithdrawal = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+
+export function isWithdrawalPending(error: unknown) {
+  return localWithdrawal && error instanceof RestError && error.status === 409 && error.detail === "Withdrawal pending";
+}
+
+export async function withdrawAccount(userId: string) {
+  const client = getSupabaseClient();
+  if (!localWithdrawal || !client) return "account.pending";
+  try {
+    await restRequest(client, "/me", "DELETE", undefined, userId);
+  } catch (error) {
+    if (error instanceof RestError) {
+      if (error.status === 401) return "account.authError";
+      if (error.status === 403) return "account.forbidden";
+      if (error.status === 404 || error.status === 405) return "account.pending";
+      if (error.status === 409) {
+        return error.detail === "Withdrawal in progress" ? "account.inProgress" : "account.conflict";
+      }
+    }
+    return "account.unconfirmed";
+  }
+  // The account is gone. A logout error must never lead to another DELETE.
+  try {
+    const { data } = await client.auth.getSession();
+    if (data.session?.user.id === userId) await client.auth.signOut({ scope: "local" });
+  } catch { /* The backend revoked the session. Reload below even if offline. */ }
+  return null;
+}
 export { fetchOwnProfile, signInWithGoogle, signOutUser };
 
 export function observeAuthSession(onSession: (session: Session | null) => void): (() => void) | null {

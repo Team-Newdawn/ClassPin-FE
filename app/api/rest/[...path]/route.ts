@@ -9,6 +9,11 @@ async function forward(request: Request): Promise<Response> {
     const upstream = restOrigin();
     if (!upstream) throw new Error("REST_API_URL must be an HTTPS origin or a local HTTP origin.");
     const incoming = new URL(request.url);
+    // Keep account deletion local until the production backend and migration are released.
+    if (request.method === "DELETE" && incoming.pathname === "/api/rest/me"
+      && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(upstream).hostname)) {
+      return Response.json({ error: "Account deletion unavailable" }, { status: 503 });
+    }
     const headers = new Headers({ authorization });
     const contentType = request.headers.get("content-type");
     if (contentType) headers.set("content-type", contentType);

@@ -85,7 +85,10 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     const url = String(input), method = init?.method ?? "GET";
     requests.push({ url, method, token: new Headers(init?.headers).get("authorization"), body: init?.body ? JSON.parse(String(init.body)) : {} });
     let response: unknown;
-    if (url.endsWith("/folders")) response = method === "POST" ? folder : [folder];
+    if (url.endsWith("/folders")) {
+      const rows = [folder, { ...folder, id: "no-purpose", purpose: "none", purpose_label: null }];
+      response = method === "POST" ? rows.find(row => row.purpose === requests.at(-1)?.body.purpose) : rows;
+    }
     else if (url.endsWith("/courses")) response = [{ id: "course", folder_id: "folder", lectures: [lecture] }];
     else if (url.endsWith("/slides") && method === "GET") response = [slide];
     else if (url.endsWith("/join/BEFORE1")) return new Response(null, { status: 204 });
@@ -101,8 +104,14 @@ test("business services use REST DTOs, preserve settings, and strip participant 
   try {
     const folders = await service.fetchOwnedClassFolders();
     assert.equal(folders[0].purposeLabel, "Research");
+    assert.equal(folders[1].purpose, "none");
+    assert.equal(folders[1].purposeLabel, null);
     await service.createClassFolder({ name: " Folder ", colorIndex: 2, purpose: "other", purposeLabel: " Research " });
     assert.deepEqual(requests.at(-1)?.body, { name: "Folder", colorIndex: 2, purpose: "other", purposeLabel: "Research" });
+    const untyped = await service.createClassFolder({ name: "Folder", colorIndex: 2, purpose: "none" });
+    assert.deepEqual(requests.at(-1)?.body, { name: "Folder", colorIndex: 2, purpose: "none", purposeLabel: null });
+    assert.equal(untyped.purpose, "none");
+    assert.equal(untyped.purposeLabel, null);
     lecture.materials.push({ ...lecture.materials[0], id: "newer-material", created_at: "2026-10-01" });
     lecture.materials[0].material_versions.push({ ...lecture.materials[0].material_versions[0], id: "same-version", slides: [] });
     const [session] = await service.fetchOwnedSessions();
@@ -143,6 +152,8 @@ test("business services use REST DTOs, preserve settings, and strip participant 
     assert.equal((await service.fetchLectureSnapshot({ ...audience, id: "ended" }, true))?.status, "ended");
     await service.updateClassFolder("folder", { name: " Updated ", colorIndex: 2, purpose: "qa", purposeLabel: "ignored" });
     assert.deepEqual(requests.at(-1)?.body, { name: "Updated", purpose: "qa", purposeLabel: null });
+    await service.updateClassFolder("folder", { name: "Updated", colorIndex: 2, purpose: "none", purposeLabel: "Research" });
+    assert.deepEqual(requests.at(-1)?.body, { name: "Updated", purpose: "none", purposeLabel: null });
     await service.moveSessionToFolder("course", null);
     await service.saveSlideInstructorNote("slide", "Note");
     await service.updateLecture("lecture", { allow_emoji_reactions: false });

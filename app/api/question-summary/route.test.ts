@@ -38,6 +38,8 @@ test("folder purpose is validated and added to the system prompt", async () => {
     assert.doesNotMatch(system, /사용 목적/);
     assert.equal((await post({ items: [item()], purpose: "feedback" })).status, 200);
     assert.match(system, /사용 목적 — 피드백/);
+    assert.equal((await post({ items: [item()], purpose: "none", purposeLabel: "이전 목적" })).status, 200);
+    assert.doesNotMatch(system, /사용 목적|이전 목적/);
     assert.equal((await post({ items: [item()], purpose: "other", purposeLabel: ' 사내 "워크숍" ' })).status, 200);
     assert.match(system, /목적 이름: "사내  워크숍 "\./);
     assert.equal((await post({ items: [item()], purpose: "qa", purposeLabel: "무시됨" })).status, 200);

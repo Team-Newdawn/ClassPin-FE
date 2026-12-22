@@ -4,7 +4,9 @@ import {
   CLASS_FOLDER_NAME_MAX,
   CLASS_FOLDER_DEFAULT_COLOR_INDEX,
   CLASS_FOLDER_COLOR_OPTIONS,
+  CLASS_FOLDER_DEFAULT_PURPOSE,
   CLASS_FOLDER_PURPOSES,
+  classFolderPurposeLine,
   classFolderColorIndexForOrder,
   normalizeClassFolderColorIndex,
   normalizeClassFolderName,
@@ -28,11 +30,20 @@ test("저장된 폴더 색상을 유지하고 기존 무색 데이터만 순서�
   assert.equal(normalizeClassFolderColorIndex(undefined), CLASS_FOLDER_DEFAULT_COLOR_INDEX);
 });
 
-test("폴더 사용 목적은 허용값만 유지하고 기존 데이터는 Q&A로 정규화한다", () => {
-  assert.deepEqual(CLASS_FOLDER_PURPOSES, ["qa", "feedback", "education", "brainstorming", "other"]);
+test("새 폴더의 기본 목적은 선택 안함이며 기존 목적은 유지한다", () => {
+  assert.equal(CLASS_FOLDER_DEFAULT_PURPOSE, "none");
+  assert.deepEqual(CLASS_FOLDER_PURPOSES, ["none", "qa", "feedback", "education", "brainstorming", "other"]);
   assert.equal(normalizeClassFolderPurpose("education"), "education");
-  assert.equal(normalizeClassFolderPurpose(undefined), "qa");
-  assert.equal(normalizeClassFolderPurpose("campaign"), "qa");
+  assert.equal(normalizeClassFolderPurpose("qa"), "qa");
+  assert.equal(normalizeClassFolderPurpose("none"), "none");
+  assert.equal(normalizeClassFolderPurpose(undefined), "none");
+  assert.equal(normalizeClassFolderPurpose("campaign"), "none");
+});
+
+test("선택 안함은 이전 기타 이름과 AI 목적 문구를 남기지 않는다", () => {
+  assert.equal(normalizeClassFolderPurposeLabel("none", "워크숍"), null);
+  assert.equal(classFolderPurposeLine("none", "워크숍", "ko"), "");
+  assert.equal(classFolderPurposeLine("none", null, "en"), "");
 });
 
 test("직접 입력한 카테고리 이름은 기타 목적에서만 trim해서 유지한다", () => {

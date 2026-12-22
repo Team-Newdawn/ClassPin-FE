@@ -25,7 +25,10 @@ export function LectureType({ folder }: { folder: ClassFolder | undefined }) {
     if (!folder || saving) return;
     setSaving(true);
     setError(false);
-    try { await updateFolder(folder.id, { name: folder.name, colorIndex: folder.colorIndex, purpose, purposeLabel }); }
+    try {
+      await updateFolder(folder.id, { name: folder.name, colorIndex: folder.colorIndex, purpose, purposeLabel });
+      if (purpose === "none") setLabel("");
+    }
     catch (cause) { console.error("Folder purpose update failed", cause); setError(true); }
     finally { setSaving(false); }
   };

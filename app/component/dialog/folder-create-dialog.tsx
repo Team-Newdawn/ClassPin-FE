@@ -18,6 +18,7 @@ import { IconThumbnail } from "@/app/component/indicator/icon-thumbnail";
 import styles from "./folder-create-dialog.module.css";
 
 export const FOLDER_PURPOSE_OPTIONS: Array<{ value: ClassFolderPurpose; label: TranslationKey; description: TranslationKey }> = [
+  { value: "none", label: "folders.purposeNone", description: "folders.purposeNoneDescription" },
   { value: "qa", label: "folders.purposeQa", description: "folders.purposeQaDescription" },
   { value: "feedback", label: "folders.purposeFeedback", description: "folders.purposeFeedbackDescription" },
   { value: "education", label: "folders.purposeEducation", description: "folders.purposeEducationDescription" },

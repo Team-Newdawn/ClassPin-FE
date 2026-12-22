@@ -86,13 +86,13 @@ export const folderColorStyle = (index: number) => ({
   "--folder-ink": index === 5 ? "var(--color-text-primary)" : "var(--color-text-inverse)",
   "--folder-icon": index === 5 ? "brightness(0) opacity(.55)" : "opacity(1)",
 }) as Record<string, string>;
-export const CLASS_FOLDER_PURPOSES = ["qa", "feedback", "education", "brainstorming", "other"] as const;
+export const CLASS_FOLDER_PURPOSES = ["none", "qa", "feedback", "education", "brainstorming", "other"] as const;
 export type ClassFolderPurpose = typeof CLASS_FOLDER_PURPOSES[number];
-export const CLASS_FOLDER_DEFAULT_PURPOSE: ClassFolderPurpose = "qa";
+export const CLASS_FOLDER_DEFAULT_PURPOSE: ClassFolderPurpose = "none";
 export const CLASS_FOLDER_PURPOSE_LABEL_MAX = 40;
 
-// 폴더 사용 목적에 맞춰 요약 관점을 정한다. 목적이 없으면(미분류 자료) 이 줄을 넣지 않는다.
-const PURPOSE_CONTEXT: Record<ClassFolderPurpose, { ko: string; en: string }> = {
+// 미분류 자료와 ‘선택 안함’에는 요약 관점을 지정하지 않는다.
+const PURPOSE_CONTEXT: Record<Exclude<ClassFolderPurpose, "none">, { ko: string; en: string }> = {
   qa: { ko: "Q&A: 궁금한 점과 헷갈린 점을 중심으로 정리합니다.", en: "Q&A: focus on open questions and points of confusion." },
   feedback: { ko: "피드백: 항목을 질문보다 의견으로 보고, 좋았던 점·불편한 점과 개선 요청을 중심으로 정리합니다.", en: "Feedback: treat items as opinions rather than questions; focus on what worked, what did not, and requested improvements." },
   education: { ko: "교육: 학습자가 이해하지 못한 개념과 보충 설명이 필요한 지점을 중심으로 정리합니다.", en: "Education: focus on concepts learners did not understand and where extra explanation is needed." },
@@ -101,7 +101,7 @@ const PURPOSE_CONTEXT: Record<ClassFolderPurpose, { ko: string; en: string }> = 
 };
 
 export const classFolderPurposeLine = (purpose: ClassFolderPurpose | null, label: string | null, locale: "ko" | "en") => {
-  if (!purpose) return "";
+  if (!purpose || purpose === "none") return "";
   const clean = label?.replace(/["\n\r]/g, " ");
   const name = purpose === "other" && clean ? (locale === "ko" ? ` 목적 이름: "${clean}".` : ` Purpose name: "${clean}".`) : "";
   return `\n${locale === "ko" ? "이 자료가 속한 폴더의 사용 목적" : "Purpose of the folder this material belongs to"} — ${PURPOSE_CONTEXT[purpose][locale]}${name}`;

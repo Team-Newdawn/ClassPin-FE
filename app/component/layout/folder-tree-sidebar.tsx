@@ -1,16 +1,18 @@
 "use client";
 
 import Image from "next/image";
+import { DesignIcon } from "@/app/component/icon/design-icon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useSessions } from "@/app/_controller/provider/session-store";
-import { PanelLeftOpen } from "@/app/component/icon/icons";
 import { PinLogo } from "@/app/component/icon/pin-logo";
+import { ActionMenu, closeActionMenu } from "@/app/component/control/action-menu";
 import { LanguageSwitcher } from "@/app/component/control/language-switcher";
 import { WorkspaceAccount } from "@/app/component/layout/workspace-header";
 import { useLanguage } from "@/app/_controller/provider/language-context";
-import { folderColorStyle, type ClassFolder, type ClassSession } from "@/app/_model/core/types";
+import { FolderIcon } from "@/app/component/icon/folder-icon";
+import type { ClassFolder, ClassSession } from "@/app/_model/core/types";
 import styles from "./folder-tree-sidebar.module.css";
 
 const NAV = [
@@ -47,13 +49,15 @@ export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle, mob
   return <aside className={`${styles.root} ${mobileNav ? styles.mobileNav : ""} ${open ? "" : styles.collapsed}`} aria-label={t("folders.myFolders")}>
     <div className={styles.brand}>
       <PinLogo href="/admin/dashboard" />
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-label={t(open ? "session.collapseFolders" : "session.expandFolders")}>
-        {open ? <Image src="/assets/design/dashboard/collapse.svg" alt="" width={20} height={18} /> : <PanelLeftOpen />}
+      <button type="button" onClick={onToggle} title={t(open ? "session.collapseFolders" : "session.expandFolders")} aria-expanded={open} aria-label={t(open ? "session.collapseFolders" : "session.expandFolders")}>
+        {open ? <DesignIcon name="collapse" size={20} /> : <DesignIcon name="expand" size={20} />}
       </button>
     </div>
     <nav className={styles.nav}>
-      {NAV.map(({ href, icon, label }) => <Link key={href} href={href} aria-current={currentNav === href ? "page" : undefined}>
-        <Image src={`/assets/design/dashboard/${icon}.svg`} alt="" width={20} height={20} /><span className={styles.label}>{t(label)}</span>
+      {NAV.map(({ href, icon, label }) => <Link key={href} href={href} aria-label={t(label)} title={t(label)} aria-current={currentNav === href ? "page" : undefined}>
+        {currentNav === href
+          ? <Image src={icon === "home" ? "/assets/design/dashboard/home.svg" : "/assets/design/dashboard/mobile-analysis-active.svg"} alt="" width={20} height={20} />
+          : <DesignIcon name={icon} size={20} />}<span className={styles.label}>{t(label)}</span>
       </Link>)}
     </nav>
     <section className={styles.folders} aria-label={t("folders.lectureFolders")}>
@@ -65,10 +69,10 @@ export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle, mob
           return <li key={folder.id}>
             <div className={styles.row}>
               <button type="button" aria-expanded={isOpen} aria-label={t("folders.toggleMaterials", { name: folder.name })} onClick={() => toggleFolder(folder.id)}>
-                <Image src={`/assets/design/dashboard/tree-${isOpen ? "down" : "next"}.svg`} alt="" width={14} height={14} />
+                <DesignIcon name={isOpen ? "down" : "next"} size={14} />
               </button>
               <Link href={`/admin/folders/${folder.id}`} title={folder.name} aria-label={t("folders.openFolder", { name: folder.name })} aria-current={folder.id === activeFolderId ? "page" : undefined}>
-                <span className={styles.glyph} style={folderColorStyle(folder.colorIndex)} aria-hidden="true" />
+                <FolderIcon colorIndex={folder.colorIndex} size={12} />
                 <span className={styles.name}>{folder.name}</span>
                 <small>{materials.length}</small>
               </Link>
@@ -82,10 +86,15 @@ export function FolderTreeSidebar({ folders, open, activeFolderId, onToggle, mob
     </section>
     <div className={styles.footer}>
       <div className={styles.language}>
-        <Image src="/assets/design/dashboard/language.svg" alt="" width={20} height={20} />
+        <DesignIcon name="language" size={20} />
         <span>{t("language.label")}</span>
         <LanguageSwitcher />
       </div>
+      <ActionMenu name="sidebar-language" label={t("language.label")} className={styles.compactLanguage}
+        triggerClassName={styles.globe} panelClassName={styles.popup}
+        trigger={<DesignIcon name="language" size={20} />}>
+        <LanguageSwitcher onSelect={closeActionMenu} />
+      </ActionMenu>
       <WorkspaceAccount sidebar />
     </div>
   </aside>;

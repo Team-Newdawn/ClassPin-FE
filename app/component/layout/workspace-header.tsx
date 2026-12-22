@@ -1,6 +1,10 @@
 "use client";
 
-import { Ellipsis, X } from "lucide-react";
+import Image from "next/image";
+import { IconButton } from "@/app/component/control/icon-button";
+import { Button } from "@/app/component/control/button";
+import { WorkspaceAvatar } from "@/app/component/navigation/workspace-avatar";
+import { Ellipsis, Settings, X } from "lucide-react";
 import { useState } from "react";
 import { useSessions } from "@/app/_controller/provider/session-store";
 import { localWithdrawal, withdrawAccount } from "@/app/_service/auth/auth-service";
@@ -10,6 +14,8 @@ import { useAuth } from "@/app/_controller/provider/auth-context";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { LanguageSwitcher } from "@/app/component/control/language-switcher";
 import { PinLogo } from "@/app/component/icon/pin-logo";
+import { Checkbox } from "@/app/component/control/checkbox";
+import { ProfileLabel } from "@/app/component/indicator/profile-label";
 import styles from "./workspace-header.module.css";
 
 export function WithdrawalDialog({ userId, onClose }: { userId: string; onClose: () => void }) {
@@ -42,7 +48,7 @@ export function WithdrawalDialog({ userId, onClose }: { userId: string; onClose:
     <dialog {...dialog} className={styles.withdraw} aria-labelledby="withdraw-title" aria-describedby="withdraw-warning" aria-busy={busy}>
       <header>
         <h2 id="withdraw-title">{t("account.title")}</h2>
-        <button className={styles.close} type="button" disabled={busy} onClick={onClose} aria-label={t("common.close")}><X size={20} aria-hidden /></button>
+        <IconButton round size="s" disabled={busy} onClick={onClose} aria-label={t("common.close")}><X size={20} aria-hidden /></IconButton>
       </header>
       <div className={styles.body}>
         <p className={styles.email}>{user?.email}</p>
@@ -53,13 +59,13 @@ export function WithdrawalDialog({ userId, onClose }: { userId: string; onClose:
           <li>{t("account.reports")}</li>
           <li>{t("account.profile")}</li>
         </ul>
-        <label><input type="checkbox" disabled={!enabled || busy} checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />{t("account.acknowledge")}</label>
+        <Checkbox disabled={!enabled || busy} checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)}>{t("account.acknowledge")}</Checkbox>
         {!enabled && <p className={styles.pending}>{t("account.pending")}</p>}
         {error && <p className={styles.pending} role="alert">{t(error)}</p>}
       </div>
       <footer>
-        <button type="button" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
-        <button type="button" disabled={!enabled || !confirmed || busy} onClick={submit}>{t(busy ? "account.deleting" : "account.withdraw")}</button>
+        <Button variant="gray" disabled={busy} onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="red" disabled={!enabled || !confirmed || busy} onClick={submit}>{t(busy ? "account.deleting" : "account.withdraw")}</Button>
       </footer>
     </dialog>
   );
@@ -82,18 +88,17 @@ export function WorkspaceAccount({ sidebar = false, mobile = false }: { sidebar?
   const [warningOwner, setWarningOwner] = useState<string | null>(null);
   const name = profile?.displayName ?? profile?.email ?? t("nav.myWorkspace");
   const email = profile?.email ?? t("nav.personalWorkspace");
-  const initials = name.slice(0, 2).toUpperCase();
 
   return <>
     <ActionMenu name="workspace-account" label={t("account.menu")} className={styles.account}
       triggerClassName={`${styles.trigger} ${mobile ? styles.mobile : "workspace-account"} ${sidebar ? "folder-tree-account" : ""}`}
-      trigger={mobile ? <span className={styles.initials}>{initials}</span> : <>
-        <span className="avatar">{initials}</span>
-        <span className="workspace-account-copy"><b>{name}</b><small>{email}</small></span>
-        <Ellipsis aria-hidden />
+      trigger={mobile ? <Image src="/assets/design/mobile-lecture/settings.svg" width={24} height={24} alt="" /> : <>
+        <WorkspaceAvatar name={name} />
+        <ProfileLabel className="workspace-account-copy" name={name} secondary={email} />
+        {sidebar ? <Settings aria-hidden /> : <Ellipsis aria-hidden />}
       </>}
       panelClassName={`${styles.panel} ${sidebar ? styles.above : ""}`}>
-      {mobile && <div className={styles.identity}><b>{name}</b><small>{email}</small><LanguageSwitcher /></div>}
+      {mobile && <div className={styles.identity}><ProfileLabel name={name} secondary={email} /><LanguageSwitcher /></div>}
       <LegalLinks />
       {configured && <>
         <hr />
@@ -101,7 +106,7 @@ export function WorkspaceAccount({ sidebar = false, mobile = false }: { sidebar?
           closeActionMenu(event.currentTarget);
           void signOut().catch((error) => console.error("Sign out failed", error));
         }}>{t("common.logout")}</button>
-        {isAdmin && profile && <button type="button" className={styles.danger} aria-haspopup="dialog" onClick={(event) => {
+        {isAdmin && profile && <button type="button" data-danger aria-haspopup="dialog" onClick={(event) => {
           closeActionMenu(event.currentTarget);
           setWarningOwner(profile.id);
         }}>{t("account.withdraw")}</button>}

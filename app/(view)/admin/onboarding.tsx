@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/app/component/control/button";
 import { Minus, Plus } from "lucide-react";
 import { PinLogo } from "@/app/component/icon/pin-logo";
 import { useLanguage } from "@/app/_controller/provider/language-context";
@@ -53,9 +54,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <label className={styles.progress}>Step {step + 1}/4<progress value={step + 1} max={4} /></label>
           {failed && <p className={styles.error} role="alert">{t("onboarding.saveError")}</p>}
           <div className={styles.actions}>
-            <button type="button" disabled={saving} onClick={startNow}>{t("onboarding.startNow")}</button>
-            <button type="button" disabled={saving} onClick={skip}>{t("onboarding.skip")}</button>
-            <button type="button" disabled={saving} aria-busy={saving} onClick={next}>{t("onboarding.next")}</button>
+            <Button variant="white" disabled={saving} onClick={startNow}>{t("onboarding.startNow")}</Button>
+            <Button variant="white" disabled={saving} onClick={skip}>{t("onboarding.skip")}</Button>
+            <Button variant="white" disabled={saving} aria-busy={saving} onClick={next}>{t("onboarding.next")}</Button>
           </div>
         </footer>
       </div>

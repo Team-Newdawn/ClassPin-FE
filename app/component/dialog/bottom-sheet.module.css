@@ -1,0 +1,54 @@
+.grabber {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 22px;
+  width: 100%;
+}
+.grabber::before {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: #cbcfd6;
+}
+
+.sheet {
+  position: fixed;
+  inset: auto 0 var(--sheet-bottom, 0);
+  width: 100%;
+  max-width: none;
+  max-height: calc(var(--sheet-viewport, 100 * var(--dvh)) - max(8px, env(safe-area-inset-top)));
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-modal) var(--radius-modal) 0 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  overflow: hidden;
+  background: var(--control-surface);
+  color: var(--control-text-primary);
+}
+.sheet[open] { display: flex; flex-direction: column; }
+.sheet::backdrop { background: var(--color-overlay); touch-action: none; }
+:global(html):has(.sheet[open]) { overflow: hidden; }
+
+.close {
+  display: block;
+  flex: none;
+  /* Leave the grabber at y=9 while keeping the entire 44px touch target clear. */
+  height: 44px;
+  padding: 0 0 22px;
+  border: 0;
+  background: none;
+}
+.close:focus-visible { outline: 2px solid var(--control-brand); outline-offset: -2px; }
+.body {
+  min-height: 0;
+  padding: 0 20px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet.full { height: 400px; }
+.full .body { display: flex; flex: 1; }
+@media (max-height: 320px) {
+  .body { padding-bottom: 4px; }
+}

@@ -1,7 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import { DesignIcon } from "@/app/component/icon/design-icon";
 import type { ReactNode } from "react";
+import menuStyles from "@/app/component/navigation/menu.module.css";
 import { uiZoom } from "@/app/component/layout/ui-zoom";
 
 /** Closes the action menu that contains `element` and moves focus back to its "⋯" trigger. */
@@ -45,8 +46,8 @@ export function ActionMenu({ name, label, title = label, disabled = false, busy 
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.removeAttribute("open"); }}
     onKeyDown={(event) => { if (event.key === "Escape") closeActionMenu(event.currentTarget); }}>
     <summary className={triggerClassName} aria-label={label} title={title} aria-disabled={disabled} onClick={(event) => { if (disabled) event.preventDefault(); }}>
-      {busy ? <span className="spinner dark" /> : trigger ?? <Image src="/assets/design/dots.svg" alt="" width={18} height={18} />}
+      {busy ? <span className="spinner dark" /> : trigger ?? <DesignIcon name="dots" size={18} />}
     </summary>
-    <div className={panelClassName}>{children}</div>
+    <div className={`${menuStyles.rows} ${panelClassName ?? ""}`}>{children}</div>
   </details>;
 }

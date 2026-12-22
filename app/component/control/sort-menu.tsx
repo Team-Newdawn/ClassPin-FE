@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { ChevronDown } from "@/app/component/icon/icons";
+import { DropdownTrigger } from "./dropdown-trigger";
 import { uiZoom } from "@/app/component/layout/ui-zoom";
+import menuStyles from "@/app/component/navigation/menu.module.css";
 import styles from "./sort-menu.module.css";
 
 /**
@@ -10,26 +11,27 @@ import styles from "./sort-menu.module.css";
  * 목록은 브라우저 popover라서 Escape와 바깥 클릭으로 닫히고, 방향키로 항목을 옮긴다.
  * `className`은 누르는 버튼의 모양만 바꾼다(기본 모양은 우선순위 0이라 어떤 class로도 덮어쓸 수 있다).
  */
-export function SortMenu<T extends string>({ value, options, onChange, label, title, className = "" }: {
+export function SortMenu<T extends string>({ value, options, onChange, label, title, variant, className }: {
   value: T;
   options: readonly (readonly [T, string])[];
   onChange: (value: T) => void;
   label: string;
   title?: string;
+  variant?: "outlined" | "text";
   className?: string;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const current = options.find(([option]) => option === value)?.[1] ?? "";
   return <>
-    <button ref={trigger} type="button" className={`${styles.trigger} ${className}`} popoverTarget={id} aria-haspopup="menu" aria-label={`${label}: ${current}`} title={title} onClick={(event) => {
-      const box = event.currentTarget.getBoundingClientRect(), zoom = uiZoom();
-      Object.assign(document.getElementById(id)!.style, {
-        right: `${Math.max(8, (window.innerWidth - box.right) / zoom)}px`,
-        top: `${Math.max(8, Math.min(box.bottom / zoom + 6, window.innerHeight / zoom - options.length * 41 - 16))}px`,
-      });
-    }}>{current}<ChevronDown aria-hidden="true" /></button>
-    <div id={id} popover="auto" className={styles.menu} role="menu" aria-label={label} onToggle={(event) => { if (event.newState === "open") event.currentTarget.querySelector<HTMLElement>("[aria-checked=true]")?.focus(); }} onKeyDown={(event) => {
+    <DropdownTrigger ref={trigger} variant={variant} className={className} popoverTarget={id} aria-haspopup="menu" aria-label={`${label}: ${current}`} title={title}>{current}</DropdownTrigger>
+    <div id={id} popover="auto" className={`${menuStyles.rows} ${styles.menu}`} role="menu" aria-label={label} onToggle={(event) => {
+      if (event.newState !== "open" || !trigger.current) return;
+      const menu = event.currentTarget, box = trigger.current.getBoundingClientRect(), zoom = uiZoom();
+      menu.style.right = `${Math.max(8, Math.min((window.innerWidth - box.right) / zoom, window.innerWidth / zoom - menu.offsetWidth - 8))}px`;
+      menu.style.top = `${Math.max(8, Math.min(box.bottom / zoom + 6, window.innerHeight / zoom - menu.offsetHeight - 8))}px`;
+      menu.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
+    }} onKeyDown={(event) => {
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
       const items = [...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitemradio]")];

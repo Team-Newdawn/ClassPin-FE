@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="17.8" height="19.8" viewBox="0 0 17.8 19.8" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Shield check glyph">
+<path id="Shield outline" d="M8.9 0.9L16.9 3.9V8.9C16.9 13.4 13.4 16.9 8.9 18.9C4.4 16.9 0.9 13.4 0.9 8.9V3.9L8.9 0.9Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#5F6C80"/>
+<path id="Checkmark" d="M5.9 9.4L8.2 11.7L12.4 7.4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#5F6C80"/>
+</g>
+</svg>

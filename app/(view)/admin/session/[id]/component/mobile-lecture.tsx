@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/app/component/control/button";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
@@ -10,8 +11,16 @@ import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import type { useSessionAdminController } from "../controller";
 import { FileSwitcher } from "./file-switcher";
 import { LectureSettings } from "./lecture-preparation";
-import { QuestionCard } from "./question-card";
+import { Grabber } from "@/app/component/dialog/grabber";
+import { QuestionCard } from "@/app/component/question/question-card";
 import { QuestionSummary } from "./pin-cluster-popover";
+import { TextArea } from "@/app/component/control/text-area";
+import { QuestionScope } from "@/app/component/navigation/tabs";
+import { Tag } from "@/app/component/indicator/tag";
+import { LiveBadge } from "@/app/component/indicator/live-badge";
+import { DesignIcon } from "@/app/component/icon/design-icon";
+import { MobileHeader } from "@/app/component/layout/mobile-header";
+import { SlidePager } from "@/app/component/navigation/slide-pager";
 import styles from "./mobile-lecture.module.css";
 
 type Controller = ReturnType<typeof useSessionAdminController>;
@@ -49,6 +58,7 @@ export function MobileLecture({ controller: c, onOpenRemote }: { controller: Con
   if (!session || !slide) return null;
   const copy = (ko: string, en: string) => locale === "ko" ? ko : en;
   const live = session.status === "live";
+  const livePlayer = live && !prepare;
   const current = session.currentSlide;
   const openSheet = (next: Sheet, ids: string[] = []) => {
     setExpanded(next === "settings"); setSelectedIds(ids); setSheet(next);
@@ -77,37 +87,36 @@ export function MobileLecture({ controller: c, onOpenRemote }: { controller: Con
     if (sheet !== "selected") openSheet("selected", [id]);
   };
 
-  const previous = <button className={styles.icon} aria-label={t("session.previousSlide")} disabled={!current} onClick={() => c.changeSlide(current - 1)}><Icon name="previous" size={20} /></button>;
-  const next = <button className={styles.icon} aria-label={t("session.nextSlide")} disabled={current + 1 >= session.slides.length} onClick={() => c.changeSlide(current + 1)}><Icon name="next" size={20} /></button>;
   const noteStatus = c.noteSavingSlideId === slide.id ? t("session.speakerNotesSaving") : c.noteDirty ? t("session.speakerNotesPending") : c.noteSavedSlideId === slide.id ? t("session.speakerNotesSaved") : "";
   return <main className={styles.root}>
-    <header className={styles.header}>
-      <Link className={styles.icon} href={c.folderHref} aria-label={t("session.backToFolder")}>
-        <Image src="/assets/design/prepare/back.svg" alt="" width={24} height={24} />
+    <MobileHeader className={livePlayer ? styles.liveHeader : styles.header} data-live={live || undefined}>
+      <Link className={livePlayer ? styles.icon : styles.back} href={c.folderHref} aria-label={t("session.backToFolder")} title={t("session.backToFolder")}>
+        {livePlayer ? <Image src="/assets/design/prepare/back.svg" alt="" width={24} height={24} /> : <Icon name="back" />}
       </Link>
-      <div className={styles.heading}><span className={styles.badge} data-live={live}>● {live ? `LIVE ${c.liveElapsed ?? ""}` : copy("준비 중", "Preparing")}</span><FileSwitcher session={session} prepare={prepare} /></div>
+      {live ? <LiveBadge elapsed={c.liveElapsed} audienceCount={c.audienceCount} /> : <Tag size="small" tone="neutral" dot>{copy("준비 중", "Preparing")}</Tag>}
+      <FileSwitcher session={session} prepare={prepare} mobile={livePlayer ? "live" : "compact"} />
       <div className={styles.tools}>
-        {!prepare && <button className={styles.icon} aria-label={t("session.questionList")} onClick={() => openSheet("questions")}><Icon name="questions" /></button>}
-        {lectureRemoteAvailable && <button className={styles.icon} aria-haspopup="dialog" aria-label={t("session.remote")} onClick={onOpenRemote}><Icon name="phone" /></button>}
-        <button className={styles.icon} aria-label={copy("강의 설정", "Lecture settings")} onClick={() => openSheet("settings")}><Icon name="settings" /></button>
+        {!prepare && <button className={styles.icon} aria-label={t("session.questionList")} title={t("session.questionList")} onClick={() => openSheet("questions")}>{livePlayer ? <Icon name="questions" /> : <DesignIcon name="pin" />}</button>}
+        {lectureRemoteAvailable && <button className={styles.icon} aria-haspopup="dialog" aria-label={t("session.remote")} title={t("session.remote")} onClick={onOpenRemote}><Icon name={livePlayer ? "phone" : "tablet"} /></button>}
+        <button className={styles.icon} aria-label={copy("강의 설정", "Lecture settings")} title={copy("강의 설정", "Lecture settings")} onClick={() => openSheet("settings")}><Icon name="settings" /></button>
       </div>
-    </header>
+    </MobileHeader>
     {c.actionError && <p role="alert">{c.actionError}</p>}
     <div className={styles.body}>
       <LectureSlide c={c} ids={selectedIds} onPins={ids => { c.selectQuestion(ids.length === 1 ? ids[0] : null); openSheet("selected", ids); }} />
-      <div className={styles.pager}>{previous}<span>{current + 1}/{session.slides.length}</span>{next}</div>
+      <SlidePager className={styles.pager} current={current} total={session.slides.length} label={t("session.slideNavigation")} onChange={c.changeSlide} />
       <div className={styles.notes}><label htmlFor="mobile-note"><Icon name="note" size={20} />{t("session.speakerNotesTab")}</label>
-        <textarea id="mobile-note" maxLength={10000} placeholder={t("session.speakerNotesHint")} value={c.noteDraft} onChange={event => c.changeNoteDraft(event.target.value)} onBlur={c.saveNoteOnBlur} /><small role="status">{noteStatus}</small></div>
+        <TextArea controlSize="bare" id="mobile-note" maxLength={10000} placeholder={t("session.speakerNotesHint")} value={c.noteDraft} onChange={event => c.changeNoteDraft(event.target.value)} onBlur={c.saveNoteOnBlur} /><small role="status">{noteStatus}</small></div>
       {prepare && <nav className={styles.strip} aria-label={t("session.slideNavigation")}>{session.slides.map((item,i) =>
         <button className={styles.thumb} key={item.id} aria-current={current === i ? "page" : undefined} aria-label={t("common.slideLabel",{number:i+1})} onClick={() => c.changeSlide(i)}><small>{i+1}</small><span><SlideCanvas slide={item} compact /></span></button>)}</nav>}
     </div>
     {prepare && <p className={styles.hint}>{copy("세션을 시작하면 청중 QR이 열리고 LIVE로 바뀌어요.", "Start the session to go live and open the audience QR code.")}</p>}
     <footer className={styles.footer}>
-      {prepare ? <button className={styles.primary} disabled={c.lectureSaving} onClick={c.startPreparedLecture}>{t("folders.startLive")}</button> :
+      {prepare ? <Button size="mobile" className={styles.primary} disabled={c.lectureSaving} onClick={c.startPreparedLecture}>{t("folders.startLive")}</Button> :
         <><div className={styles.footActions}><button className={styles.icon} aria-label={copy("강의 링크 공유", "Share lecture link")} popoverTarget="mobile-lecture-share" onClick={e => {
           const box=e.currentTarget.getBoundingClientRect(); if (shareMenu.current) Object.assign(shareMenu.current.style,{left:`${box.left}px`,bottom:`${innerHeight-box.top+4}px`,top:"auto"});
-        }}><Icon name="share" size={20} /></button><span className={styles.audience}>{t("session.audienceCount",{count:c.audienceCount})}</span></div>
-        <button className={live ? styles.stop : styles.primary} disabled={c.lectureSaving} onClick={c.toggleStatus}>{t(live ? "session.endLecture" : "folders.startLive")}</button>
+        }}><Icon name="share" size={20} /></button>{!live && <span className={styles.audience}>{t("session.audienceCount", { count: c.audienceCount })}</span>}</div>
+        <Button size="mobile" variant={live ? "red" : "blue"} className={live ? undefined : styles.primary} disabled={c.lectureSaving} onClick={c.toggleStatus}>{t(live ? "session.endLecture" : "folders.startLive")}</Button>
         <div ref={shareMenu} id="mobile-lecture-share" className={styles.shareMenu} popover="auto"><button onClick={() => {shareMenu.current?.hidePopover(); c.openShare();}}>{copy("강의 링크 공유","Share lecture link")}</button><button onClick={() => {shareMenu.current?.hidePopover(); void c.copyJoinLink();}}>{copy("강의 링크 복사","Copy lecture link")}</button></div></>}
     </footer>
     {c.copied && <small role="status">{copy("링크를 복사했어요.","Link copied.")}</small>}
@@ -117,13 +126,14 @@ export function MobileLecture({ controller: c, onOpenRemote }: { controller: Con
         const box=e.currentTarget.getBoundingClientRect(); if(e.target===e.currentTarget && e.clientY<box.top)e.currentTarget.close();
       }}>
       <header className={styles.sheetHead} onPointerDown={beginDrag} onPointerUp={finishDrag} onPointerCancel={() => { startY.current = null; }}>
-        <button className={styles.handle} aria-label={copy("시트 크기 변경","Resize sheet")} onClick={() => { if (!dragged.current) setExpanded(!expanded); dragged.current = false; }}/>
+        <button className={styles.handle} aria-label={copy("시트 크기 변경","Resize sheet")} onClick={() => { if (!dragged.current) setExpanded(!expanded); dragged.current = false; }} aria-expanded={expanded}><Grabber /></button>
         <h2 id="lecture-sheet-title">{sheet==="settings" ? copy("강의 설정","Lecture settings") : sheet==="selected" ? copy("선택한 질문","Selected questions") : copy("질문 리스트","Question list")}</h2>
         <button className={styles.close} aria-label={t("common.close")} onClick={() => dialog.current?.close()}>×</button>
       </header>
       <div className={styles.sheetBody}>{sheet === "settings" ? <LectureSettings controller={c} /> : <>
-        {sheet==="questions" && <div className={styles.controls}><div className={styles.scope}>
-          {(["slide","all"] as const).map(s=><button key={s} aria-pressed={s===c.questionScope} onClick={()=>c.setQuestionScope(s)}>{t(s==="slide" ? "session.thisSlide":"common.all")} {s==="slide"?c.slideQuestions.length:session.questions.length}</button>)}</div>
+        {sheet==="questions" && <div className={styles.controls}>
+          <QuestionScope label={t("session.questionScope")} value={c.questionScope} onChange={c.setQuestionScope}
+            slideCount={c.slideQuestions.length} total={session.questions.length} />
           <select aria-label={t("student.sortQuestions")} className={styles.sort} value={c.questionSort} onChange={e=>c.setQuestionSort(e.target.value==="empathy"?"empathy":"latest")}><option value="empathy">{t("student.sortByEmpathy")}</option><option value="latest">{t("student.sortByNewest")}</option></select></div>}
         <div className={styles.cards}>{sheet==="selected" && shownQuestions.length>0 && <QuestionSummary questions={shownQuestions} folder={c.folder??null} />}
           {shownQuestions.map(q=><QuestionCard key={q.id} question={q} selected={c.selected?.id === q.id} onClick={() => selectFromSheet(q.id, q.slideIndex)} />)}

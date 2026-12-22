@@ -1,11 +1,15 @@
 "use client";
 
+import { IconButton } from "@/app/component/control/icon-button";
+import { Button } from "@/app/component/control/button";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { acquirePdfDocument } from "@/app/_infrastructure/browser/pdf-document";
 import { PdfPage } from "@/app/component/slide/pdf-page";
 import { ArrowRight, X } from "@/app/component/icon/icons";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import type { TranslationKey } from "@/app/_model/core/i18n";
+import { Radio } from "@/app/component/control/radio";
+import { Pagination } from "@/app/component/navigation/pagination";
 import styles from "./export-dialog.module.css";
 
 /** Figma ClassPin 2236:2842. */
@@ -47,11 +51,7 @@ function PdfPreview({ url, onReady, onError }: { url: string; onReady: () => voi
       </nav>
       <div className={styles.paperStage}><div className={styles.paper}><PdfPage url={url} pageNumber={page} label={t("export.page", { number: page })} eager /></div></div>
     </div>
-    <nav className={styles.pagination} aria-label={t("export.pageNav")}>
-      <button type="button" aria-label={t("export.previousPage")} disabled={page === 1} onClick={() => setPage(page - 1)}>‹</button>
-      <span>{page} / {info.pages}</span>
-      <button type="button" aria-label={t("export.nextPage")} disabled={page === info.pages} onClick={() => setPage(page + 1)}>›</button>
-    </nav>
+    <Pagination page={page} pageCount={info.pages} onChange={setPage} />
   </div>;
 }
 
@@ -108,12 +108,12 @@ export function ExportDialog({ title, subtitle, load, reloadKey = "", options, n
     }}>
     <header className={styles.header}><div><h2 id="export-title">{title}</h2>
       {subtitle && <p id="export-description">{subtitle}</p>}</div>
-      <button data-close type="button" className={styles.close} aria-label={t("export.close")} onClick={onClose}><X aria-hidden="true" /></button>
+      <IconButton size="s" className={styles.close} data-close aria-label={t("export.close")} onClick={onClose}><X aria-hidden="true" /></IconButton>
     </header>
     <div className={styles.body}>
       <section className={styles.preview} aria-label={t("export.previewOf", { format: selected.label })} aria-busy={!ready && !error}>
         <div className={styles.previewHeader}><h3>{t("export.preview")}</h3><span>{selected.label} · {selected.preview ? t(selected.preview) : "Markdown"}</span></div>
-        {error ? <div className={styles.state}><p role="alert">{error}</p><button type="button" className="btn secondary" onClick={() => setAttempt((value) => value + 1)}>{t("common.retry")}</button></div>
+        {error ? <div className={styles.state}><p role="alert">{error}</p><Button variant="white" onClick={() => setAttempt((value) => value + 1)}>{t("common.retry")}</Button></div>
           : !preview ? <div className={styles.state} role="status">{t("export.making", { format: selected.label })}</div>
             : format === "md" ? <article className={styles.markdown} tabIndex={0} aria-label={t("export.previewMarkdown")}>
               {/* exportReport's Markdown only uses #, ##, one table and blank-line paragraphs. */}
@@ -123,7 +123,7 @@ export function ExportDialog({ title, subtitle, load, reloadKey = "", options, n
       </section>
       <aside className={styles.settings}>
         <fieldset className={styles.formats}><legend>{t("export.formats")}</legend><div>
-          {formats.map((item) => <label key={item.value} data-selected={format === item.value}><input type="radio" name="export-format" value={item.value}
+          {formats.map((item) => <label key={item.value} data-selected={format === item.value}><Radio indicator={false} name="export-format" value={item.value}
             checked={format === item.value} onChange={() => setFormat(item.value)} />
             <i data-format={item.value} aria-hidden="true">{item.badge}</i><span><b>{item.label}</b><small>{t(item.description)}</small></span></label>)}
         </div></fieldset>
@@ -133,10 +133,10 @@ export function ExportDialog({ title, subtitle, load, reloadKey = "", options, n
     <footer className={styles.footer}>
       <p>{note}</p>
       {actions}
-      <button type="button" className="btn primary" disabled={!preview || !ready || Boolean(error)} onClick={() => {
+      <Button disabled={!preview || !ready || Boolean(error)} onClick={() => {
         if (!preview || !ready || error) return;
         const link = document.createElement("a"); link.href = preview.fileUrl; link.download = `report.${format}`; link.click();
-      }}>{t("export.submit")} <ArrowRight aria-hidden="true" /></button>
+      }}>{t("export.submit")} <ArrowRight aria-hidden="true" /></Button>
     </footer>
   </dialog>;
 }

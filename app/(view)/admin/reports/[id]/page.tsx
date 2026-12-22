@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, buttonClass } from "@/app/component/control/button";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type TextareaHTMLAttributes } from "react";
@@ -17,6 +18,7 @@ import { ReportSwitcher } from "./component/report-switcher";
 import { ConfirmDialog } from "@/app/component/dialog/confirm-dialog";
 import { summarizeEndReport } from "@/app/_model/material/stats";
 import type { ClassSession } from "@/app/_model/core/types";
+import { TextArea } from "@/app/component/control/text-area";
 import styles from "./page.module.css";
 import { uiZoom } from "@/app/component/layout/ui-zoom";
 
@@ -38,7 +40,7 @@ function GrowingText(props: TextareaHTMLAttributes<HTMLTextAreaElement> & { valu
     if (!node || CSS.supports("field-sizing", "content")) return;
     node.style.height = "auto"; node.style.height = `${node.scrollHeight}px`;
   }, [props.value]);
-  return <textarea ref={box} rows={2} {...props} />;
+  return <TextArea controlSize="bare" ref={box} rows={2} {...props} />;
 }
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
@@ -71,7 +73,7 @@ function DraftProgressView({ progress, busy, onCancel }: { progress: DraftProgre
       : "AI가 자료와 질문을 읽고 초안을 만드는 중입니다. "}보통 1분 안에 끝나며, 창을 닫아도 계속됩니다.</p>
     {progress?.step === "slides" ? <progress className={styles.progressBar} aria-label="슬라이드 분석 진행률" value={progress.done} max={progress.total} />
       : <progress className={styles.progressBar} aria-label="초안 생성 중" />}
-    <button type="button" className="btn secondary" disabled={busy} onClick={onCancel}>{busy ? "취소하는 중…" : "초안 생성 취소"}</button>
+    <Button variant="white" disabled={busy} onClick={onCancel}>{busy ? "취소하는 중…" : "초안 생성 취소"}</Button>
     {!preview.length ? [0, 1, 2].map(skeleton) : <>
       {/* The body sections go between the overview and the slide sections, as in the finished document. */}
       {[preview[0], null, ...preview.slice(1)].map((section, index) => section
@@ -155,7 +157,7 @@ export default function ReportEditorPage() {
   useEffect(() => { chatEnd.current?.scrollIntoView({ block: "nearest" }); }, [pending, report?.messages]);
 
   if (!report) return c.loadError
-    ? <main className={styles.missing}><p role="alert">{c.loadError}</p><Link className="btn secondary" href="/admin/reports">리포트 목록으로</Link></main>
+    ? <main className={styles.missing}><p role="alert">{c.loadError}</p><Link className={buttonClass({ variant: "white" })} href="/admin/reports">리포트 목록으로</Link></main>
     : <LoadingScreen />;
   // RPT-008: a report is read-only; it can be asked about once it has a document and no draft is running.
   const ready = Boolean(doc) && report.status !== "drafting", canChat = ready && !busy;
@@ -170,7 +172,7 @@ export default function ReportEditorPage() {
       <button type="button" className={`${styles.iconButton} ${styles.desktopToc}`} aria-expanded={c.tocOpen} aria-controls="report-toc" aria-label={c.tocOpen ? "목차 닫기" : "목차 열기"} onClick={c.toggleToc}><List /></button>
       <ReportSwitcher reportId={report.id} materialId={report.materialId} title={doc?.title || report.title} />
       <div className={styles.actions}>
-        <button type="button" className={`btn secondary ${styles.share}`} aria-label="공유" aria-haspopup="dialog" disabled={!ready} onClick={() => c.setExportOpen(true)}>{editorIcon("share")}<span>공유</span></button>
+        <Button variant="white" size="pc-s" className={styles.share} aria-label="공유" aria-haspopup="dialog" disabled={!ready} onClick={() => c.setExportOpen(true)}>{editorIcon("share")}<span>공유</span></Button>
         {!c.chatOpen && <button id="report-chat-open" type="button" className={`${styles.iconButton} ${styles.openChat}`} aria-expanded={false} aria-controls="report-chat" aria-label={locale === "ko" ? "AI 리포트 도우미 열기" : "Open AI assistant"} title="AI 리포트 도우미" onClick={c.toggleChat}>
           <Image src="/assets/design/spark.svg" alt="" width={14} height={14} /><span className={styles.mobileChatLabel}>{locale === "ko" ? "AI 도우미" : "Ask AI"}</span></button>}
       </div>
@@ -191,8 +193,8 @@ export default function ReportEditorPage() {
           {report.status === "drafting" && <DraftProgressView progress={report.progress ?? null} busy={busy} onCancel={() => void c.cancel()} />}
           {report.status === "failed" && !doc && <div role="alert" className={styles.failed}>
             <p>{reportMessage(report.error)}</p>
-            <div><button type="button" className="btn primary" disabled={busy} onClick={() => c.retry()}>다시 시도</button>
-              <button type="button" className="btn secondary" disabled={busy} onClick={() => c.retry(true)}>수치만으로 시작</button></div>
+            <div><Button disabled={busy} onClick={() => c.retry()}>다시 시도</Button>
+              <Button variant="white" disabled={busy} onClick={() => c.retry(true)}>수치만으로 시작</Button></div>
           </div>}
           {doc && ready && <>
             <p className={styles.label}>{editorIcon("spark", 11)}AI 강의 리포트</p>

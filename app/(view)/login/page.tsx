@@ -1,7 +1,9 @@
 "use client";
 
+import { Button, buttonClass } from "@/app/component/control/button";
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import { DesignIcon } from "@/app/component/icon/design-icon";
 import { PinLogo } from "@/app/component/icon/pin-logo";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { LanguageSwitcher } from "@/app/component/control/language-switcher";
@@ -9,11 +11,6 @@ import { LoadingScreen } from "@/app/component/layout/loading-screen";
 import { LegalLinks, WithdrawalDialog } from "@/app/component/layout/workspace-header";
 import { useLoginController } from "./controller";
 import styles from "./page.module.css";
-
-function GoogleIcon() {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/assets/design/auth/google.svg" alt="" width={20} height={20} />;
-}
 
 function LoginContent() {
   const { t } = useLanguage();
@@ -32,13 +29,13 @@ function LoginContent() {
         <div className={styles.action}>
           {configured ? (
             <button type="button" className={styles.googleButton} onClick={() => void startGoogle()} disabled={loading || redirecting} aria-busy={redirecting}>
-              {redirecting ? <span className="spinner dark" aria-hidden="true" /> : <GoogleIcon />}
+              {redirecting ? <span className="spinner dark" aria-hidden="true" /> : <DesignIcon name="google" size={20} />}
               {t(signup ? "login.signupGoogle" : "login.continueGoogle")}
             </button>
           ) : (
             <>
               <p className={styles.demoNote}>{t("login.demoNote")}</p>
-              <Link className="btn primary large full" href="/admin/dashboard">{t("login.continueDemo")}</Link>
+              <Link className={buttonClass({ full: true })} href="/admin/dashboard">{t("login.continueDemo")}</Link>
             </>
           )}
           <p className={styles.help}>
@@ -48,7 +45,7 @@ function LoginContent() {
         {deleted && <p role="status" className={styles.demoNote}>{t("account.deleted")}</p>}
         {pendingUser && <>
           <p role="status" className={styles.demoNote}>{t("account.resume")}</p>
-          <button type="button" className="btn secondary full" onClick={() => setRetryOpen(true)}>{t("account.resumeAction")}</button>
+          <Button full variant="white" onClick={() => setRetryOpen(true)}>{t("account.resumeAction")}</Button>
           {retryOpen && <WithdrawalDialog key={pendingUser.id} userId={pendingUser.id} onClose={() => setRetryOpen(false)} />}
         </>}
         {error && <div className={styles.error} role="alert">{error}</div>}

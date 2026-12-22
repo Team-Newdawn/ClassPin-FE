@@ -1,23 +1,23 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useState } from "react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { FileText, GripVertical, MessageCircleQuestion } from "@/app/component/icon/icons";
 import { MAX_QUESTION_PANEL, MIN_QUESTION_PANEL, type useSessionAdminController } from "../controller";
 import { QuestionSummary } from "./pin-cluster-popover";
-import { QuestionCard } from "./question-card";
+import { QuestionCard } from "@/app/component/question/question-card";
+import { TextArea } from "@/app/component/control/text-area";
+import { QuestionScope, Tabs } from "@/app/component/navigation/tabs";
 import styles from "./player-sidebar.module.css";
 import { SortMenu } from "@/app/component/control/sort-menu";
 
 type SidebarTab = "questions" | "notes";
-const TABS: SidebarTab[] = ["questions", "notes"];
 const NOTE_MAX = 10000;
 
 /** 강의 관리 플레이어의 오른쪽 패널. 실시간 질문과 발표자 노트를 탭으로 나눈다. */
 export function PlayerSidebar({ controller }: { controller: ReturnType<typeof useSessionAdminController> }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<SidebarTab>("questions");
-  const tabRefs = useRef<Record<SidebarTab, HTMLButtonElement | null>>({ questions: null, notes: null });
   const {
     session, slide, liveReactions, slideQuestions, panelQuestions, selected,
     questionScope, setQuestionScope, questionSort, setQuestionSort, questionPanelWidth,
@@ -36,15 +36,6 @@ export function PlayerSidebar({ controller }: { controller: ReturnType<typeof us
         ? t("session.speakerNotesSaved")
         : t("session.speakerNotesAutosaveHint");
 
-  const moveTab = (event: KeyboardEvent<HTMLElement>) => {
-    const index = TABS.indexOf(tab);
-    const next = { ArrowRight: TABS[(index + 1) % TABS.length], ArrowLeft: TABS[(index + TABS.length - 1) % TABS.length], Home: TABS[0], End: TABS[TABS.length - 1] }[event.key];
-    if (!next) return;
-    event.preventDefault();
-    setTab(next);
-    tabRefs.current[next]?.focus();
-  };
-
   return <aside className={styles.sidebar}>
     <div
       className={styles.resizer}
@@ -62,28 +53,14 @@ export function PlayerSidebar({ controller }: { controller: ReturnType<typeof us
       onKeyDown={resizeQuestionPanelByKeyboard}
     ><GripVertical /></div>
 
-    <div className={styles.tabs} role="tablist" aria-label={t("session.liveQuestions")} onKeyDown={moveTab}>
-      {TABS.map((item) => <button
-        key={item}
-        ref={(node) => { tabRefs.current[item] = node; }}
-        type="button"
-        role="tab"
-        id={`player-sidebar-tab-${item}`}
-        aria-selected={tab === item}
-        aria-controls={`player-sidebar-panel-${item}`}
-        tabIndex={tab === item ? 0 : -1}
-        onClick={() => setTab(item)}
-      >{t(item === "questions" ? "session.liveQuestionsTab" : "session.speakerNotesTab")}</button>)}
-    </div>
+    <Tabs<SidebarTab> id="player-sidebar" label={t("session.liveQuestions")} value={tab} onChange={setTab}
+      items={[["questions", t("session.liveQuestionsTab")], ["notes", t("session.speakerNotesTab")]]} />
 
     <section id="player-sidebar-panel-questions" className={styles.panel} role="tabpanel" aria-labelledby="player-sidebar-tab-questions" hidden={tab !== "questions"}>
       <div className={styles.controls}>
-        <div className={styles.scope} role="group" aria-label={t("session.questionScope")}>
-          {(["slide", "all"] as const).map((scope) => <button key={scope} type="button" aria-pressed={questionScope === scope} onClick={() => setQuestionScope(scope)}>
-            {t(scope === "slide" ? "session.thisSlide" : "common.all")}<span className={styles.chip}>{scope === "slide" ? slideQuestions.length : session.questions.length}</span>
-          </button>)}
-        </div>
-        <SortMenu className={styles.sort} value={questionSort} onChange={setQuestionSort} options={[["empathy", t("student.sortByEmpathy")], ["latest", t("student.sortByNewest")]]} label={t("student.sortQuestions")} />
+        <QuestionScope label={t("session.questionScope")} value={questionScope} onChange={setQuestionScope}
+          slideCount={slideQuestions.length} total={session.questions.length} />
+        <SortMenu variant="text" value={questionSort} onChange={setQuestionSort} options={[["empathy", t("student.sortByEmpathy")], ["latest", t("student.sortByNewest")]]} label={t("student.sortQuestions")} />
       </div>
       <div className={`${styles.list} ${panelQuestions.length ? "" : styles.listEmpty}`}>
         {slideQuestions.length > 0 && <QuestionSummary questions={slideQuestions} folder={controller.folder ?? null} className={styles.summary} refreshKey={slide.id} />}
@@ -100,7 +77,7 @@ export function PlayerSidebar({ controller }: { controller: ReturnType<typeof us
         <span>{t("common.slideLabel", { number: session.currentSlide + 1 })}</span>
         <small id="speaker-note-status" role="status" aria-live="polite">{noteStatus}</small>
       </div>
-      <textarea
+      <TextArea
         id="speaker-note"
         className={styles.note}
         aria-labelledby="speaker-note-label"

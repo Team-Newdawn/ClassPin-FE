@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
-import { QuestionMeta } from "../../session/[id]/component/question-card";
+import { QuestionMeta } from "@/app/component/question/question-card";
 import { CreateReportDialog } from "./component/create-report-dialog";
 import { TopicPie } from "./component/topic-pie";
 import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useInsightsController, type Section } from "./controller";
 import { lectureWhen, PinFlow, ScoreBoard } from "./component/lecture-overview";
+import { Button } from "@/app/component/control/button";
+import layout from "@/app/component/layout/workspace.module.css";
 import shell from "../shell.module.css";
 import styles from "./page.module.css";
 
@@ -59,13 +61,13 @@ export default function InsightsPage() {
   </section>;
 
   return frame(<>
-    <header className={styles.header}>
-      <Link href="/admin/insights" className={styles.back} aria-label={t("insight.backToList")}><Image src="/assets/design/analysis-detail/back.svg" width={24} height={24} alt="" /></Link>
+    <header className={`${layout.heading} ${styles.header}`}>
+      <Link href="/admin/insights" className={styles.back} aria-label={t("insight.backToList")}><Image src="/assets/design/folder/back.svg" width={32} height={32} alt="" /></Link>
       <div className={styles.titleCol}>
         <nav aria-label={t("insight.breadcrumb")} className={styles.crumbs}><Link href="/admin/insights">{t("nav.insights")}</Link>{c.folderName && <span>{c.folderName}</span>}</nav>
         <div className={styles.titleRow}>
           <h1 title={session.title}>{session.title}</h1>
-          {c.siblings.length > 1 && <label className={styles.switch}><Image src="/assets/design/analysis-detail/disclosure.svg" width={24} height={24} alt="" />
+          {c.siblings.length > 1 && <label className={styles.switch}><Image src="/assets/design/dashboard/chevron-down.svg" width={16} height={16} alt="" />
             <select value={session.id} onChange={(event) => router.push(`/admin/insights/${event.target.value}`)} aria-label={t("insight.switchMaterial")}>
               {c.siblings.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
             </select>
@@ -73,7 +75,7 @@ export default function InsightsPage() {
         </div>
         <p className={styles.meta}>{[lectureWhen(c.date, locale), c.minutes !== null && t("insight.minutes", { count: c.minutes })].filter(Boolean).join(" · ")}</p>
       </div>
-      <button type="button" className={styles.report} disabled={!session.materialId} onClick={() => setCreatingReport(true)}><Image src="/assets/design/analysis-detail/report.svg" alt="" width={17} height={17} />{t("insight.createReport")}</button>
+      <Button className={styles.report} disabled={!session.materialId} onClick={() => setCreatingReport(true)}><Image src="/assets/design/analysis-detail/report.svg" alt="" width={17} height={17} />{t("insight.createReport")}</Button>
       {creatingReport && session.materialId && <CreateReportDialog materialId={session.materialId} onClose={() => setCreatingReport(false)} />}
     </header>
 

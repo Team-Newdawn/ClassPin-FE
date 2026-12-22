@@ -1,0 +1,38 @@
+.pager {
+  display: inline-flex;
+  flex: none;
+  height: 40px;
+  padding-inline: 10px;
+  align-items: center;
+  border: 2px solid transparent;
+  border-radius: var(--control-radius-full);
+  background:
+    linear-gradient(var(--control-subtle-hover), var(--control-subtle-hover)) padding-box,
+    linear-gradient(150deg, var(--control-brand), #60daff 41%, #acb3ff 81%) border-box;
+  color: var(--control-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: var(--control-line-height);
+  letter-spacing: -.005em;
+  font-variant-numeric: tabular-nums;
+}
+.pager span {
+  min-width: 52px;
+  text-align: center;
+  pointer-events: none;
+}
+.pager button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--control-radius-full);
+  background: transparent;
+}
+.pager button::before { content: ""; position: absolute; inset: -12px; }
+.pager button:disabled { opacity: .4; }
+.pager button:enabled:hover { background: var(--control-border); }
+.pager button:focus-visible { outline: 2px solid var(--control-brand-hover); outline-offset: -2px; }

@@ -10,26 +10,17 @@
 .root :global(.student-canvas){position:relative;width:100%;aspect-ratio:16/9}
 .root :global(.student-canvas .slide-canvas){width:100%;height:100%;border-radius:0;background:var(--color-bg-surface)}
 
-/* PIN: SlideCanvas의 pin-manager 디자인(점 PIN·묶음 원)을 쓴다. 고른 PIN·묶음이 있으면 나머지는 흐리게 남긴다(Figma 329:71041). */
-.root :global(.student-canvas .slide-canvas:has(.question-pin.selected) .question-pin:not(.selected)),
-.root :global(.student-canvas .slide-canvas:has(.question-pin.selected) .pin-cluster-button),
-.root :global(.student-canvas .slide-canvas:has(.pin-cluster-expanded) .question-pin:not(.selected)),
-.root :global(.student-canvas .slide-canvas:has(.pin-cluster-expanded) .pin-cluster-button),
-.root :global(.student-canvas .slide-canvas:has(.pin-cluster-spot.highlighted) .pin-cluster-spot:not(.highlighted)){opacity:.4}
 /* 질문 위치를 고르는 내 PIN은 기본 점(23px)이고, 끌거나 화살표 키로 옮긴다. */
 .root :global(.draft-pin){anchor-name:--student-draft;position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;width:var(--pin-hit-size);height:var(--pin-hit-size);padding:0;display:grid;place-items:center;touch-action:none;cursor:grab;z-index:10}
 .root :global(.draft-pin):active{cursor:grabbing}
 .root :global(.draft-pin:focus-visible){box-shadow:none}
-.root :global(.draft-pin:focus-visible) :global(.question-pin-dot){outline:2px solid var(--color-brand);outline-offset:2px}
 .root :global(.participant-coach){position:absolute;z-index:8;left:50%;top:6%;transform:translateX(-50%);max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:12px 20px;border-radius:999px;background:color-mix(in srgb,var(--color-text-primary) 90%,transparent);backdrop-filter:blur(10px);box-shadow:var(--shadow-md);color:var(--color-text-inverse);font-size:14px;font-weight:500;line-height:1.3;pointer-events:none}
 
 /* PIN 남기기 버튼(Figma 344:59362)·토스트(329:70554)·작성 시트 */
 .root :global(.student-fab){position:fixed;z-index:30;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--color-brand) 85%,transparent);box-shadow:var(--shadow-md);cursor:pointer}
 .root :global(.student-fab):hover{background:var(--color-brand)}
 .root :global(.student-fab:focus-visible){outline:2px solid var(--color-brand);outline-offset:3px;box-shadow:var(--shadow-md)}
-.root :global(.student-toast-region){position:fixed;z-index:70;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none}
-.root :global(.student-toast){display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:color-mix(in srgb,var(--color-text-primary) 90%,transparent);backdrop-filter:blur(10px);color:var(--color-text-inverse);font-size:14px;font-weight:500;line-height:1.3;white-space:nowrap;box-shadow:var(--shadow-md)}
-.root :global(.student-toast span){display:grid;color:var(--color-success)}.root :global(.student-toast svg){width:18px;height:18px}
+.toastRegion{position:fixed;z-index:70;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none}
 .root :global(.student-modal-backdrop){position:fixed;inset:0;z-index:60;display:flex;align-items:end;justify-content:center;padding:24px;background:var(--color-overlay)}
 .root :global(.student-modal-backdrop.sheet){padding:0;background:var(--color-overlay);pointer-events:none}
 .root :global(.student-question-modal){position:relative;width:min(100%,440px);max-height:85dvh;overflow:auto;padding:32px 24px 24px;border-radius:20px;background:var(--color-bg-surface);box-shadow:var(--shadow-lg)}
@@ -38,19 +29,14 @@
 .root :global(.student-sheet-handle){align-self:center;width:64px;height:4px;border-radius:9px;background:var(--color-border-strong)}
 .root :global(.student-sheet-title){margin:0;font-size:18px;font-weight:500;line-height:1.3;letter-spacing:-.005em;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .root :global(.student-nickname){display:grid;gap:8px;font-size:14px;font-weight:500;line-height:1.3;color:var(--color-text-primary)}
-.root :global(.student-nickname input){width:100%;height:48px;padding:0 12px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-bg-surface);color:var(--color-text-primary);font:inherit;font-size:16px;font-weight:400}
-.root :global(.student-nickname input::placeholder){color:var(--color-text-tertiary)}.root :global(.student-nickname input:focus-visible){border-color:var(--color-brand)}
 .root :global(.student-nickname small){font-size:12px;font-weight:400;color:var(--color-text-secondary)}
 .root :global(.modal-close){position:absolute;top:8px;right:8px;min-width:44px;min-height:44px}
 .root :global(.textarea-wrap){position:relative}
-.root :global(.textarea-wrap textarea){display:block;width:100%;min-height:112px;resize:vertical;border:1px solid var(--color-border);border-radius:12px;padding:12px 12px 32px;font:inherit;font-size:16px;line-height:1.3;background:var(--color-bg-surface);color:var(--color-text-primary)}.root :global(.textarea-wrap textarea::placeholder){color:var(--color-text-tertiary)}.root :global(.textarea-wrap textarea:focus-visible){border-color:var(--color-brand)}
+.root :global(.textarea-wrap textarea){padding-bottom:32px}
 .root :global(.textarea-wrap>span){position:absolute;bottom:12px;right:12px;font-size:11px;line-height:1.3;color:var(--color-text-secondary);pointer-events:none}
 /* 누르는 높이는 44px로 둔다(Figma는 40px). 두 버튼은 입력 묶음보다 조금 가깝게(12px) 붙는다. */
 .root :global(.student-sheet-actions){display:flex;gap:12px;margin-top:-8px}
-.root :global(.student-sheet-actions button){flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:60px;padding:0 20px;border:0;border-radius:999px;font-size:14px;font-weight:500;cursor:pointer}
-.root :global(.student-sheet-actions .cancel){background:var(--color-bg-subtle);color:var(--color-text-primary)}
-.root :global(.student-sheet-actions .send){background:color-mix(in srgb,var(--color-brand) 85%,transparent);color:var(--color-text-inverse)}
-.root :global(.student-sheet-actions .send:hover:not(:disabled)){background:var(--color-brand)}.root :global(.student-sheet-actions button:disabled){opacity:.6;cursor:default}
+.root :global(.student-sheet-actions button){flex:1}
 .root :global(.student-sheet-actions button:focus-visible){outline:2px solid var(--color-brand);outline-offset:2px;box-shadow:none}
 .root :global(.student-answer-view h2){font-size:20px;margin:16px 0 8px}
 .root :global(.student-answer-question){font-size:14px;line-height:1.6;color:var(--color-text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -71,7 +57,7 @@
 .root :global(.student-image-stage){min-height:0;gap:16px;padding:0}
 .root :global(.student-image-viewport){flex:1;min-height:0;display:grid;place-items:center;box-shadow:none;overflow:visible;container-type:size}
 .root :global(.student-canvas){width:min(100cqw,100cqh * 16 / 9);border-radius:20px;overflow:hidden;background:var(--color-bg-surface);box-shadow:0 0 0 1px var(--color-border),var(--shadow-sm)}
-.root :global(.student-toast-region){top:88px;left:calc((100% - clamp(320px,30vw,420px)) / 2)}
+.toastRegion{top:88px;left:calc((100% - clamp(320px,30vw,420px)) / 2)}
 .root :global(.student-modal-backdrop.sheet){display:block;pointer-events:none;background:none}
 .root :global(.sheet .student-question-modal){position:fixed;position-anchor:--student-draft;position-try-fallbacks:flip-inline,--student-popup-above,flip-inline --student-popup-above;inset:auto;top:clamp(16px,anchor(top,calc(50dvh - 212px)),calc(100dvh - 440px));left:calc(anchor(right,50vw) + 8px);width:360px;max-height:calc(100dvh - 32px);height:auto;gap:16px;padding:18px;border:1px solid var(--color-border);border-radius:20px;box-shadow:var(--shadow-lg);pointer-events:auto}
 .root :global(.sheet .student-sheet-handle){display:none}

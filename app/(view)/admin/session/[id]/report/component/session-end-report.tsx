@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClass } from "@/app/component/control/button";
 import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "@/app/_controller/provider/language-context";
@@ -26,7 +27,7 @@ export function SessionEndReport({ session }: { session: ClassSession }) {
     <div className={styles.content}>
       <div className={styles.head}>
         <div><h2>{t("report.kicker")}</h2><p>{[lectureWhen(date, locale), minutes !== null && t("insight.minutes", { count: minutes })].filter(Boolean).join(" · ")}</p></div>
-        <Link className={`btn secondary ${styles.open}`} href={`/admin/insights/${session.id}`}>{t("report.openAnalysis")}<span aria-hidden="true">↗</span></Link>
+        <Link className={buttonClass({ variant: "white", className: styles.open })} href={`/admin/insights/${session.id}`}>{t("report.openAnalysis")}<span aria-hidden="true">↗</span></Link>
       </div>
       {card("end-overview", t("insight.part.overview"), t("insight.sub.overview"), <ScoreBoard board={board} />)}
       {card("end-flow", t("insight.part.flow"), t("insight.sub.flow"), <PinFlow perSlide={perSlide} />)}

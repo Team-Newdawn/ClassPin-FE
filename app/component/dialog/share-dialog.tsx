@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/app/component/control/button";
 import { QRCodeSVG } from "qrcode.react";
 import { Check } from "@/app/component/icon/icons";
 import { useLanguage } from "@/app/_controller/provider/language-context";
@@ -34,8 +35,8 @@ export function ShareDialog({ code, joinUrl, copied, onCopy, onClose, onShowOnPr
         <button type="button" className={styles.copy} onClick={onCopy}>{copied ? <><Check aria-hidden="true" />{t("session.copied")}</> : t("session.copyLink")}</button>
       </div>
       <div className={styles.actions}>
-        {onShowOnPresentation && <button type="button" className={styles.show} onClick={onShowOnPresentation}>{t("session.showQrOnPresentation")}</button>}
-        <button type="button" className={styles.close} autoFocus onClick={onClose}>{t("common.close")}</button>
+        {onShowOnPresentation && <Button variant="gray" className={styles.show} onClick={onShowOnPresentation}>{t("session.showQrOnPresentation")}</Button>}
+        <Button variant="gray" className={styles.close} autoFocus onClick={onClose}>{t("common.close")}</Button>
       </div>
     </section>
   </div>;

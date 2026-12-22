@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, buttonClass } from "@/app/component/control/button";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -64,8 +65,8 @@ export function ParticipationStatus({ missing, finalHref }: { missing?: boolean;
       <h1>{t(missing ? "student.sessionNotFound" : "student.sessionEndedTitle")}</h1>
       <p>{t(missing ? "student.checkLink" : "student.sessionEndedDescription")}</p>
       <div className={styles.actions}>
-        <Link href="/">{t("experience.home")}</Link>
-        <button type="button" disabled={reading} aria-busy={reading} onClick={() => fileInput.current?.click()}>{t("student.rescan")}</button>
+        <Link className={buttonClass({ variant: "white" })} href="/">{t("experience.home")}</Link>
+        <Button loading={reading} onClick={() => fileInput.current?.click()}>{t("student.rescan")}</Button>
       </div>
       <input ref={fileInput} type="file" hidden accept="image/*" capture="environment" onChange={event => {
         const photo = event.target.files?.[0];

@@ -1,11 +1,14 @@
 "use client";
 
+import { Button } from "@/app/component/control/button";
 import Image from "next/image";
 import { useState } from "react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useOpenReport } from "@/app/_controller/workspace/use-report";
 import { REPORT_PARTS, REPORT_REQUEST_MAX, type ReportPart } from "@/app/_model/report/report";
 import { useModalDialog } from "@/app/component/dialog/use-modal-dialog";
+import { Checkbox } from "@/app/component/control/checkbox";
+import { TextArea } from "@/app/component/control/text-area";
 import styles from "./create-report-dialog.module.css";
 
 export function CreateReportDialog({ materialId, onClose }: { materialId: string; onClose: () => void }) {
@@ -20,17 +23,19 @@ export function CreateReportDialog({ materialId, onClose }: { materialId: string
       <h2 id="create-report-title"><span><Image src="/assets/design/report-sparkle.svg" alt="" width={20} height={20} /></span>{t("insight.createReport")}</h2>
       <fieldset disabled={report.busy}>
         <legend>{t("insight.reportParts")} <b aria-hidden="true">*</b></legend>
-        <label><input type="checkbox" checked={all} ref={(input) => { if (input) input.indeterminate = !all && parts.length > 0; }}
-          onChange={() => setParts(all ? [] : REPORT_PARTS)} />{t("insight.reportSelectAll")}</label>
-        {REPORT_PARTS.map((part) => <label key={part}><input type="checkbox" checked={parts.includes(part)}
-          onChange={(event) => setParts(event.target.checked ? [...parts, part] : parts.filter((item) => item !== part))} />
-          {t(part === "questions" ? "insight.part.questions" : `insight.detail.${part}`)}</label>)}
+        <Checkbox checked={all} indeterminate={!all && parts.length > 0} onChange={() => setParts(all ? [] : REPORT_PARTS)}>
+          {t("insight.reportSelectAll")}
+        </Checkbox>
+        {REPORT_PARTS.map((part) => <Checkbox key={part} checked={parts.includes(part)}
+          onChange={(event) => setParts(event.target.checked ? [...parts, part] : parts.filter((item) => item !== part))}>
+          {t(part === "questions" ? "insight.part.questions" : `insight.detail.${part}`)}
+        </Checkbox>)}
       </fieldset>
-      <label className={styles.prompt}>{t("insight.reportRequest")}<textarea maxLength={REPORT_REQUEST_MAX} value={request}
+      <label className={styles.prompt}>{t("insight.reportRequest")}<TextArea maxLength={REPORT_REQUEST_MAX} value={request}
         placeholder={t("insight.reportPlaceholder")} disabled={report.busy} onChange={(event) => setRequest(event.target.value)} /></label>
       {report.error && <p role="alert">{report.error}</p>}
-      <footer><button type="button" disabled={report.busy} onClick={onClose}>{t("common.cancel")}</button>
-        <button type="submit" disabled={report.busy || !parts.length}>{t(report.busy ? "insight.reportCreating" : "insight.createReport")}</button></footer>
+      <footer><Button variant="gray" disabled={report.busy} onClick={onClose}>{t("common.cancel")}</Button>
+        <Button type="submit" disabled={report.busy || !parts.length}>{t(report.busy ? "insight.reportCreating" : "insight.createReport")}</Button></footer>
     </form>
   </dialog>;
 }

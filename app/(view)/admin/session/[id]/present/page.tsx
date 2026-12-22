@@ -5,9 +5,10 @@ import { PresentationLists } from "./presentation-lists";
 import { PresentationQr } from "../component/presentation-qr";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from "@/app/component/icon/icons";
 import { PinClusterPopover } from "../component/pin-cluster-popover";
-import { QuestionMeta } from "../component/question-card";
+import { QuestionMeta } from "@/app/component/question/question-card";
 import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { useSessionPresentationController } from "./controller";
+import { Tag } from "@/app/component/indicator/tag";
 import styles from "./page.module.css";
 
 
@@ -105,7 +106,9 @@ export default function SessionPresentation() {
       </>}
 
       <header className="presentation-topbar">
-        <span className={`status-dot ${session.status}`} />
+        <Tag tone={session.status === "live" ? "danger" : "neutral"} dot>
+          {t(session.status === "live" ? "session.liveLabel" : session.status === "ended" ? "session.stoppedLabel" : "session.notStartedLabel")}
+        </Tag>
         <div className="presentation-top-actions">
           <button onClick={() => void toggleFullscreen()} aria-label={isFullscreen ? t("presentation.exitFullscreen") : t("presentation.startFullscreen")} title={`${isFullscreen ? t("presentation.exitFullscreen") : t("presentation.startFullscreen")} (F)`}>
             {isFullscreen ? <Minimize2 /> : <Maximize2 />}

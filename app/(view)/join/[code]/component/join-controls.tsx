@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { ChevronLeft, ChevronRight } from "@/app/component/icon/icons";
+import { ChevronRight } from "@/app/component/icon/icons";
+import { SlidePager } from "@/app/component/navigation/slide-pager";
 import type { LectureReactionEmoji } from "@/app/_model/lecture/lecture-reactions";
 import type { useJoinSessionController } from "../controller";
 import styles from "./join-controls.module.css";
@@ -25,11 +26,7 @@ export function JoinControls({ controller }: { controller: Controller }) {
 
   return (
     <div className={styles.controls}>
-      <div className={styles.pages} aria-label={t("student.chooseQuestionSlide")}>
-        <button type="button" disabled={current === 0} onClick={() => changeSlide(current - 1)} aria-label={t("session.previousSlide")}><ChevronLeft aria-hidden="true" /></button>
-        <span>{current + 1}/{total}</span>
-        <button type="button" disabled={current === total - 1} onClick={() => changeSlide(current + 1)} aria-label={t("session.nextSlide")}><ChevronRight aria-hidden="true" /></button>
-      </div>
+      <SlidePager current={current} total={total} label={t("student.chooseQuestionSlide")} onChange={changeSlide} />
       {followingPresenter
         ? <span className={styles.status} role="status">{t("student.following")}</span>
         : <button type="button" className={styles.follow} onClick={syncToLiveSlide}><span>{t("student.followPresenter", { number: session.currentSlide + 1 })}<ChevronRight aria-hidden="true" /></span></button>}

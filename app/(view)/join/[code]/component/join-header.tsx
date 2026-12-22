@@ -2,12 +2,14 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import { DesignIcon } from "@/app/component/icon/design-icon";
 import Link from "next/link";
 import { Check } from "@/app/component/icon/icons";
 import { ShareDialog } from "@/app/component/dialog/share-dialog";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useLiveElapsed } from "@/app/_controller/live/use-live-audience";
 import type { ClassSession } from "@/app/_model/core/types";
+import { LiveBadge } from "@/app/component/indicator/live-badge";
 import styles from "./join-header.module.css";
 
 const ICON = "/assets/design/join";
@@ -55,10 +57,7 @@ export function JoinHeader({ session, code, finalHref, audienceCount }: { sessio
 
   return <header className={styles.header}>
     <div className={styles.info}>
-      <span className={styles.pill}><i aria-hidden="true" />{t("session.liveLabel")}
-        {elapsed && <time aria-label={t("session.liveElapsed", { time: elapsed })}>{elapsed}</time>}
-        {typeof audienceCount === "number" && <span>| {t("student.audienceJoined", { count: audienceCount })}</span>}
-      </span>
+      <LiveBadge elapsed={elapsed} audienceCount={audienceCount} />
       <h1 title={session.title}>{session.title}</h1>
     </div>
     <div className={styles.actions}>
@@ -77,18 +76,18 @@ export function JoinHeader({ session, code, finalHref, audienceCount }: { sessio
           const el = menu.current;
           if (el) Object.assign(el.style, { left: `${Math.max(12, Math.min(innerWidth - 188, box.right - 176))}px`, top: `${box.bottom + 4}px` });
         }}
-      ><Image src={`${ICON}/header-more.svg`} width={24} height={24} alt="" /></button>
+      ><DesignIcon name="dots" /></button>
     </div>
     <div id={menuId} ref={menu} popover="auto" role="menu" aria-label={t("student.moreMenu")} className={styles.menu} onToggle={(event) => { if (event.newState === "closed") setLanguageOpen(false); }}>
       {languageOpen ? <>
-        <button type="button" role="menuitem" className={styles.row} onClick={() => setLanguageOpen(false)}><Image src={`${ICON}/menu-next.svg`} width={20} height={20} alt="" className={styles.back} />Language</button>
+        <button type="button" role="menuitem" className={styles.row} onClick={() => setLanguageOpen(false)}><DesignIcon name="next" size={20} className={styles.back} />Language</button>
         {(["ko", "en"] as const).map((code) => <button key={code} type="button" role="menuitemradio" aria-checked={locale === code} className={styles.row} onClick={() => pickLanguage(code)}>
           <span>{code === "ko" ? "한국어" : "English"}</span>{locale === code && <Check aria-hidden="true" />}
         </button>)}
       </> : <>
-        <button type="button" role="menuitem" className={styles.row} onClick={openQr}><Image src="/assets/design/player/header-qr.svg" width={20} height={20} alt="" /><span>{t("student.showQr")}</span></button>
+        <button type="button" role="menuitem" className={styles.row} onClick={openQr}><DesignIcon name="qr" size={20} /><span>{t("student.showQr")}</span></button>
         <Link role="menuitem" className={styles.row} href={finalHref}><Image src={`${ICON}/menu-leave.svg`} width={20} height={20} alt="" /><span>{t("student.leaveLecture")}</span></Link>
-        <button type="button" role="menuitem" aria-haspopup="menu" className={styles.row} onClick={() => setLanguageOpen(true)}><Image src={`${ICON}/menu-language.svg`} width={20} height={20} alt="" /><span>Language</span><Image src={`${ICON}/menu-next.svg`} width={20} height={20} alt="" /></button>
+        <button type="button" role="menuitem" aria-haspopup="menu" className={styles.row} onClick={() => setLanguageOpen(true)}><DesignIcon name="language" size={20} /><span>Language</span><DesignIcon name="next" size={20} /></button>
       </>}
     </div>
     {qrOpen && <ShareDialog code={code.toUpperCase()} joinUrl={joinUrl()} copied={copied} onCopy={copy} onClose={() => { setQrOpen(false); more.current?.focus(); }} />}

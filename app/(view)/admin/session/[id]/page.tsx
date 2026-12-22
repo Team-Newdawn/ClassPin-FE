@@ -1,17 +1,22 @@
 "use client";
 
+import { Button } from "@/app/component/control/button";
+import { IconButton } from "@/app/component/control/icon-button";
 import { MobileLecture } from "./component/mobile-lecture";
 import { PlayerHeader } from "./component/player-header";
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, ListFilter, MoreHorizontal, Search, Trash2, X } from "@/app/component/icon/icons";
+import { Toast } from "@/app/component/layout/toast";
+import { ChevronLeft, ChevronRight, ListFilter, MoreHorizontal, Search, Trash2, X } from "@/app/component/icon/icons";
 import { ShareDialog } from "@/app/component/dialog/share-dialog";
 import { RemoteDialog } from "./component/remote-dialog";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
-import { QuestionMeta } from "./component/question-card";
+import { QuestionMeta } from "@/app/component/question/question-card";
 import { SlideCanvas } from "@/app/component/slide/slide-canvas";
 import { StatusBadge } from "./component/status-badge";
 import { useSessionAdminController } from "./controller";
+import { Input } from "@/app/component/control/input";
+import { Badge } from "@/app/component/indicator/badge";
 import styles from "./page.module.css";
 import { LecturePreparation } from "./component/lecture-preparation";
 import { PinClusterPopover } from "./component/pin-cluster-popover";
@@ -46,7 +51,7 @@ export default function SessionAdmin() {
   } = controller;
 
   if (!ready) return <LoadingScreen />;
-  if (!session || !slide) return <div className={`${styles.root} empty-state`}><h1>{t("session.notFound")}</h1><button className="btn primary" onClick={goHome}>{t("common.home")}</button></div>;
+  if (!session || !slide) return <div className={`${styles.root} empty-state`}><h1>{t("session.notFound")}</h1><Button onClick={goHome}>{t("common.home")}</Button></div>;
 
   if (prepare && !controller.mobileViewport) return <LecturePreparation controller={controller} />;
 
@@ -92,7 +97,7 @@ export default function SessionAdmin() {
                   const questionCount = questionsBySlide.get(index)?.length ?? 0;
                   return <div key={item.id} className={`filmstrip-item ${index === session.currentSlide ? "active" : ""}`}>
                     <button type="button" className="filmstrip-thumb" aria-current={index === session.currentSlide ? "page" : undefined} aria-label={t("common.slideLabel", { number: index + 1 })} onClick={() => changeSlide(index)}><SlideCanvas slide={item} compact /><span aria-hidden="true">{index + 1}</span></button>
-                    {questionCount > 0 && <i aria-hidden="true">{questionCount}</i>}
+                    {questionCount > 0 && <Badge className={styles.questionCount} aria-hidden={true} count={questionCount} tone="blue" />}
                     <button type="button" className="filmstrip-more" popoverTarget="slide-page-menu" aria-label={t("session.slideMenu", { number: index + 1 })} onClick={(event) => {
                       const box = event.currentTarget.getBoundingClientRect();
                       const menu = document.getElementById("slide-page-menu"), zoom = uiZoom();
@@ -106,14 +111,14 @@ export default function SessionAdmin() {
               <div id="slide-page-menu" popover="auto" className="slide-page-menu" role="menu" aria-label={t("session.slideMenu", { number: (session.slides.findIndex((item) => item.id === menuSlideId) + 1) || 1 })}>
                 <button type="button" role="menuitem" disabled={session.slides.length <= 1} title={t(session.slides.length <= 1 ? "session.deleteLastSlideHint" : "session.deleteSlideHint")} onClick={(event) => { event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); if (menuSlideId) openDeleteSlide(menuSlideId); }}><Trash2 aria-hidden="true" />{t("session.deletePage")}</button>
               </div>
-              <div className="lecture-started-toast-region" role="status">{startedToast && <div className="lecture-started-toast"><span><Check aria-hidden="true" /></span>{t("session.lectureStartedToast")}</div>}</div>
+              <Toast className={styles.toastRegion} message={startedToast ? t("session.lectureStartedToast") : null} />
             </section>
             <PlayerSidebar controller={controller} />
           </div>
         ) : (
           <div className="questions-page">
             <div className="questions-header"><div><h1>{t("session.questionList")}</h1><p>{t("session.questionsDescription")}</p></div><div className="kpi-inline"><span><b>{questionCounts.total}</b>{t("session.totalQuestions")}</span><span><b>{questionCounts.unanswered}</b>{t("status.unanswered")}</span><span><b>{questionCounts.resolved}</b>{t("status.resolved")}</span></div></div>
-            <div className="filterbar"><div className="searchbox"><Search /><input value={query} onChange={(event) => changeQuery(event.target.value)} placeholder={t("session.searchQuestions")} /></div><div className="filter-tabs">{(["all", "unanswered", "answered", "resolved"] as const).map((item) => <button key={item} className={filter === item ? "active" : ""} onClick={() => changeFilter(item)}>{item === "all" ? t("common.all") : item === "unanswered" ? t("status.unanswered") : item === "answered" ? t("status.answered") : t("status.resolved")}</button>)}</div><button className="btn secondary"><ListFilter />{t("common.filter")}</button></div>
+            <div className="filterbar"><Input leadingIcon={<Search aria-hidden="true" />} value={query} onChange={(event) => changeQuery(event.target.value)} aria-label={t("session.searchQuestions")} placeholder={t("session.searchQuestions")} /><div className="filter-tabs">{(["all", "unanswered", "answered", "resolved"] as const).map((item) => <button key={item} className={filter === item ? "active" : ""} onClick={() => changeFilter(item)}>{item === "all" ? t("common.all") : item === "unanswered" ? t("status.unanswered") : item === "answered" ? t("status.answered") : t("status.resolved")}</button>)}</div><Button variant="white" size="pc-s"><ListFilter />{t("common.filter")}</Button></div>
             <div className="question-table"><div className="table-head"><span>{t("common.slide")}</span><span>{t("common.question")}</span><span>{t("common.status")}</span><span>{t("common.createdAt")}</span><span /></div>{visibleQuestions.map((q) => <button className="table-row" key={q.id} onClick={() => selectQuestionFromList(q.id, q.slideIndex)}><span className="slide-cell"><b>{q.slideIndex + 1}</b><small>Slide {q.slideIndex + 1}</small></span><span className="question-text">{q.text}</span><span><StatusBadge status={q.status} /></span><span className="muted">{timeAgo(q.createdAt)}</span><span><ChevronRight /></span></button>)}</div>
           </div>
         )}
@@ -121,7 +126,7 @@ export default function SessionAdmin() {
 
       {deleteTarget && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDeleteSlide(); }}>
         <section className="delete-slide-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-slide-title" aria-describedby="delete-slide-description">
-          <button type="button" className="modal-close" disabled={deletingSlide} onClick={closeDeleteSlide} aria-label={t("common.cancel")}><X /></button>
+          <IconButton round size="s" className="modal-close" disabled={deletingSlide} onClick={closeDeleteSlide} aria-label={t("common.cancel")}><X /></IconButton>
           <span className="delete-slide-icon"><Trash2 /></span>
           <h2 id="delete-slide-title">{t("session.deleteSlideTitle")}</h2>
           <p id="delete-slide-description">{t("session.deleteSlideDescription", { number: deleteTarget.pageIndex + 1 })}</p>
@@ -129,8 +134,8 @@ export default function SessionAdmin() {
           <div className="delete-slide-warning"><b>{t("session.deleteSlideWarning")}</b>{deleteTargetQuestionCount > 0 && <span>{t("session.deleteSlideQuestions", { count: deleteTargetQuestionCount })}</span>}</div>
           {deleteSlideError && <div className="login-error" role="alert">{deleteSlideError} {t("common.tryAgain")}</div>}
           <div className="delete-slide-actions">
-            <button type="button" className="btn secondary" disabled={deletingSlide} onClick={closeDeleteSlide}>{t("common.cancel")}</button>
-            <button type="button" className="btn destructive" disabled={deletingSlide} onClick={confirmDeleteSlide}>{deletingSlide ? <><span className="spinner" />{t("session.deletingSlide")}</> : <><Trash2 />{t("session.deleteSlideConfirm")}</>}</button>
+            <Button variant="white" disabled={deletingSlide} onClick={closeDeleteSlide}>{t("common.cancel")}</Button>
+            <Button variant="red" loading={deletingSlide} icon={<Trash2 />} onClick={confirmDeleteSlide}>{t(deletingSlide ? "session.deletingSlide" : "session.deleteSlideConfirm")}</Button>
           </div>
         </section>
       </div>}
@@ -144,7 +149,7 @@ export default function SessionAdmin() {
         <p id="end-confirm-description">{t("report.endDescription")}</p>
         <dl className="end-lecture-summary">{liveElapsed && <div><dt>{t("report.endElapsed")}</dt><dd>{liveElapsed}</dd></div>}<div><dt>{t("report.endAudience")}</dt><dd>{t("report.endAudienceCount", { count: audienceCount })}</dd></div><div><dt>{t("common.question")}</dt><dd>{t("report.endQuestionCount", { count: session.questions.length })}</dd></div></dl>
         {actionError && <p className="end-lecture-error" role="alert">{actionError}</p>}
-        <div className="end-lecture-actions"><button type="button" autoFocus className="btn secondary" disabled={lectureSaving} onClick={closeEndConfirm}>{t("report.endContinue")}</button><button type="button" className="btn destructive" disabled={lectureSaving} onClick={confirmEnd}>{lectureSaving ? <span className="spinner" /> : t("report.endAndView")}</button></div>
+        <div className="end-lecture-actions"><Button variant="white" autoFocus disabled={lectureSaving} onClick={closeEndConfirm}>{t("report.endContinue")}</Button><Button variant="red" loading={lectureSaving} onClick={confirmEnd}>{t("report.endAndView")}</Button></div>
       </section>
     </div></div>}
   </>;

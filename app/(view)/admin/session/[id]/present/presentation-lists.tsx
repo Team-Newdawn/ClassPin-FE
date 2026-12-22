@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
+import { DesignIcon } from "@/app/component/icon/design-icon";
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import type { ClassSession, Question } from "@/app/_model/core/types";
 import { Folder, MessageCircleQuestion, X } from "@/app/component/icon/icons";
-import { QuestionCard } from "../component/question-card";
-import files from "../component/file-switcher.module.css";
+import { QuestionCard } from "@/app/component/question/question-card";
+import menuStyles from "@/app/component/navigation/menu.module.css";
 import styles from "./presentation-lists.module.css";
 
 type Panel = "files" | "questions";
@@ -65,7 +65,7 @@ export function PresentationLists({ panel, setPanel, fileItems, questions, selec
       </header>
       {panel === "files" && actionError && <p role="alert" className={styles.error}>{actionError}</p>}
       {panel === "files" ? <ul className={styles.list}>{fileItems.map(item => <li key={item.id}>
-        <Link href={`/admin/session/${encodeURIComponent(item.id)}/present`} prefetch={false} className={files.item} aria-current={item.id === sessionId ? "page" : undefined} aria-disabled={switchingFile || undefined}
+        <Link href={`/admin/session/${encodeURIComponent(item.id)}/present`} prefetch={false} className={menuStyles.item} aria-current={item.id === sessionId ? "page" : undefined} aria-disabled={switchingFile || undefined}
           onClick={event => {
             if (switchingFile) { event.preventDefault(); return; }
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -73,7 +73,7 @@ export function PresentationLists({ panel, setPanel, fileItems, questions, selec
             if (item.id === sessionId) close();
             else void switchFile(item.id);
           }}>
-          <Image src="/assets/design/file.svg" width={20} height={20} alt="" /><span className={files.itemTitle}>{item.title}</span>
+          <DesignIcon name="file" size={20} /><span className={menuStyles.label}>{item.title}</span>
         </Link>
       </li>)}</ul> : questions.length ? <ul className={`${styles.list} ${styles.questions}`}>
         {questions.map(question => <li key={question.id}><QuestionCard question={question} selected={question.id === selectedQuestionId} onClick={() => onSelectQuestion(question.id)} /></li>)}

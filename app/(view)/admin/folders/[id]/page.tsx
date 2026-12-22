@@ -1,16 +1,23 @@
 "use client";
 
+import { Button } from "@/app/component/control/button";
 import Image from "next/image";
+import { DesignIcon } from "@/app/component/icon/design-icon";
 import Link from "next/link";
+import { useRef } from "react";
 import { Folder, MessageCircleQuestion } from "@/app/component/icon/icons";
+import { SearchEmpty } from "@/app/component/layout/search-empty";
 import { AdminSearch } from "@/app/component/control/admin-search";
 import { SortMenu } from "@/app/component/control/sort-menu";
 
 import { FolderMaterialCard } from "./component/folder-material-card";
 import { FolderTreeSidebar } from "@/app/component/layout/folder-tree-sidebar";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
+import { MobileHeader } from "@/app/component/layout/mobile-header";
 import { WorkspaceHeader } from "@/app/component/layout/workspace-header";
 import { useFolderController } from "./controller";
+import { ListTitle, WorkspaceTable } from "@/app/component/layout/workspace";
+import layout from "@/app/component/layout/workspace.module.css";
 import styles from "./page.module.css";
 
 import { ConfirmDialog } from "@/app/component/dialog/confirm-dialog";
@@ -28,6 +35,7 @@ export default function FolderPage() {
     visibleSessions, requestUpload, move, openDelete, closeDelete, confirmDelete
   } = useFolderController();
   const [toast, showToast] = useToast();
+  const mobileSearch = useRef<HTMLInputElement>(null);
   const materialCards = visibleSessions.map((session) => <FolderMaterialCard key={session.id} session={session} view={view} pinned={isPinned(session.id)} moving={movingId === session.id} onPin={() => togglePin(session)} onMove={() => openMove(session)} onDelete={() => openDelete(session)} onStart={() => requestStart(session)} />);
 
   if (!ready) return <LoadingScreen />;
@@ -36,7 +44,7 @@ export default function FolderPage() {
     return (
       <main className={`${styles.root} folder-workspace`}>
         <WorkspaceHeader />
-        <div className="admin-page">
+        <div className={`${layout.page} admin-page`}>
           <Link className={styles.back} href="/admin/dashboard" aria-label={t("folders.backDashboard")} title={t("folders.backDashboard")}><Image src="/assets/design/folder/back.svg" alt="" width={32} height={32} /></Link>
           <div className="panel folder-empty"><Folder /><h1>{t("folders.notFound")}</h1><p>{t("folders.notFoundHint")}</p></div>
         </div>
@@ -45,60 +53,49 @@ export default function FolderPage() {
   }
 
   return (
-    <main data-view={view} className={`${styles.root} folder-workspace folder-dashboard-shell ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
-      <FolderTreeSidebar mobileNav={view === "list"} folders={folders} open={sidebarOpen} activeFolderId={folderId} onToggle={toggleSidebar} />
+    <main className={`${styles.root} ${layout.shell} folder-workspace folder-dashboard-shell ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
+      <FolderTreeSidebar mobileNav folders={folders} open={sidebarOpen} activeFolderId={folderId} onToggle={toggleSidebar} />
       <div className="folder-dashboard-content">
 
-        <div className="admin-page">
-
-
-        <header className="page-head">
-          <div className={styles.title}>
-            <Link className={styles.back} href="/admin/dashboard" aria-label={t("folders.backDashboard")} title={t("folders.backDashboard")}><Image src="/assets/design/folder/back.svg" alt="" width={32} height={32} /></Link>
-            <h1>{folder.name}</h1>
-          </div>
-          <button className={styles.mobileUpload} type="button" aria-label={t("materials.upload")} onClick={requestUpload}>
-              <Image src="/assets/design/dashboard/mobile-upload.svg" alt="" width={24} height={24} />
-            </button>
-            <div className={styles.actions}>
-            <AdminSearch className="folder-detail-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("materials.search")} />
-            <button type="button" className={`${styles.pillButton} ${styles.upload}`} onClick={requestUpload}><Image src="/assets/design/dashboard/upload.svg" alt="" width={20} height={20} />{t("materials.upload")}</button>
-          </div>
-        </header>
+        <div className={`${layout.page} admin-page`}>
+          <MobileHeader className={`${layout.heading} ${styles.header}`}>
+            <div className={styles.title}>
+              <Link className={styles.back} href="/admin/dashboard" aria-label={t("folders.backDashboard")} title={t("folders.backDashboard")}><picture>
+                  <source media="(max-width: 600px)" srcSet="/assets/design/mobile-lecture/back.svg" width={24} height={24} />
+                  <Image src="/assets/design/folder/back.svg" alt="" width={32} height={32} />
+                </picture>
+              </Link>
+              <h1>{folder.name}</h1>
+            </div>
+            <div className={styles.mobileActions}>
+              <button type="button" aria-label={t("materials.upload")} title={t("materials.upload")} onClick={requestUpload}><DesignIcon name="upload" /></button>
+              <button type="button" aria-label={t("materials.search")} title={t("materials.search")} onClick={() => mobileSearch.current?.focus()}><DesignIcon name="search" /></button>
+            </div>
+            <div className={`${layout.actions} ${styles.actions}`}>
+              <AdminSearch className="folder-detail-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("materials.search")} />
+              <Button onClick={requestUpload}><Image src="/assets/design/analysis-detail/report.svg" alt="" width={17} height={17} />{t("materials.upload")}</Button>
+            </div>
+          </MobileHeader>
 
         {moveError && <div className="session-folder-error" role="alert">{moveError}</div>}
 
           <section id="folder-materials-panel">
-            <div className={styles.listHeader}>
-              <h2>{t("materials.lectureMaterials")} <span>{visibleSessions.length}</span></h2>
-              <div className={styles.listControls}>
-                <SortMenu value={sort} onChange={setSort} options={[["recent", t("folders.sortRecent")], ["name", t("folders.sortName")]]} label={t("materials.sort")} />
-                <div className={styles.viewToggle} role="group" aria-label={t("folders.viewMode")}>
-                  {(["grid", "list"] as const).map((mode) => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)} title={t(mode === "grid" ? "folders.gridView" : "folders.listView")}><Image src={`/assets/design/dashboard/${mode}.svg`} alt={t(mode === "grid" ? "folders.gridView" : "folders.listView")} width={20} height={20} /></button>)}
-                </div>
-              </div>
-            </div>
+            <ListTitle title={t("materials.lectureMaterials")} count={visibleSessions.length} view={view} onChange={setView}>
+              <SortMenu className={layout.sort} value={sort} onChange={setSort} options={[["recent", t("folders.sortRecent")], ["name", t("folders.sortName")]]} label={t("materials.sort")} />
+            </ListTitle>
 
             <div>
-              <AdminSearch className={styles.mobileSearch} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("materials.search")} />
+              <AdminSearch ref={mobileSearch} className={styles.mobileSearch} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("materials.search")} />
               {visibleSessions.length ? (
                 view === "list" ? (
-                  <div className={styles.materialList}>
-                    <div className={styles.tableScroll} onScroll={(event) => event.currentTarget.querySelectorAll("details[open]").forEach((menu) => menu.removeAttribute("open"))}>
-                      <table className={styles.materialTable} aria-label={t("materials.lectureMaterials")}>
-                        <colgroup><col /><col style={{ width: 160 }} /><col style={{ width: 100 }} /><col style={{ width: 100 }} /><col style={{ width: 160 }} /><col style={{ width: 240 }} /><col style={{ width: 56 }} /></colgroup>
-                        <thead><tr><th scope="col">{t("folders.materialTab")}</th><th scope="col">{t("folders.pin")}</th><th scope="col">{t("common.slide")}</th><th scope="col">{t("common.question")}</th><th scope="col">{t("folders.updated")}</th><th scope="col"><span className="sr-only">{t("folders.startLive")}</span></th><th scope="col"><span className="sr-only">{t("folders.folderActions")}</span></th></tr></thead>
-                        <tbody>{materialCards}</tbody>
-                      </table>
-                    </div>
-                  </div>
-                ) : <div className={styles.materialGrid}>{materialCards}</div>
-              ) : (
+                  <WorkspaceTable kind="file" label={t("materials.lectureMaterials")}>{materialCards}</WorkspaceTable>
+                ) : <div className={layout.grid}>{materialCards}</div>
+              ) : scopedSessions.length ? <SearchEmpty message={t("common.noMatches")} /> : (
                 <div className="panel folder-empty">
                   <MessageCircleQuestion />
-                  <b>{scopedSessions.length ? t("materials.noMatch") : t("materials.none")}</b>
-                  <span>{scopedSessions.length ? t("materials.changeSearch") : t("folders.emptyFolderHint")}</span>
-                  {!scopedSessions.length && <button type="button" className={`${styles.pillButton} ${styles.upload}`} onClick={requestUpload}><Image src="/assets/design/dashboard/upload.svg" alt="" width={20} height={20} />{t("materials.upload")}</button>}
+                  <b>{t("materials.none")}</b>
+                  <span>{t("folders.emptyFolderHint")}</span>
+                  <Button onClick={requestUpload}><Image src="/assets/design/analysis-detail/report.svg" alt="" width={17} height={17} />{t("materials.upload")}</Button>
                 </div>
               )}
             </div>

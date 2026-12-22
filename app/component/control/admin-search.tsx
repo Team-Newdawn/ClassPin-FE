@@ -1,12 +1,12 @@
-import Image from "next/image";
-import type { ChangeEventHandler } from "react";
+import { DesignIcon } from "@/app/component/icon/design-icon";
+import type { ChangeEventHandler, Ref } from "react";
+import { Input } from "@/app/component/control/input";
 import styles from "./admin-search.module.css";
 
-export function AdminSearch({ className, value, placeholder, onChange }: { className: string; value: string; placeholder: string; onChange: ChangeEventHandler<HTMLInputElement> }) {
+export function AdminSearch({ ref, className, value, placeholder, onChange }: { ref?: Ref<HTMLInputElement>; className: string; value: string; placeholder: string; onChange: ChangeEventHandler<HTMLInputElement> }) {
   return (
-    <label className={`${styles.root} admin-search ${className}`}>
-      <Image src="/assets/design/dashboard/search.svg" alt="" width={20} height={20} />
-      <input type="search" value={value} onChange={onChange} placeholder={placeholder} aria-label={placeholder} />
-    </label>
+    <Input ref={ref} className={`${styles.root} admin-search ${className}`} type="search" value={value} onChange={onChange}
+      leadingIcon={<DesignIcon name="search" size={20} />}
+      placeholder={placeholder} aria-label={placeholder} />
   );
 }

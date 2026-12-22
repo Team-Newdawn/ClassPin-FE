@@ -1,0 +1,9 @@
+.thumbnail {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--control-radius-lg);
+  background: var(--control-thumbnail);
+}

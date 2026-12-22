@@ -231,6 +231,38 @@ components:
     rounded: "{rounded.2xl}"
 ---
 
+## 모바일 UI (2026-12-22)
+
+[OhPin 07 · 모바일 UI](https://www.figma.com/design/wEGQzIWeIgvYvWF7hTYgPj/?node-id=633-94056)와 `docs/ohpin-figma-ui-redesign.md` §4.9를 적용한다. 화면 상단 헤더와 플로팅 탐색, 폴더 시트와 손잡이는 공통 규격을 쓴다. 시스템 바와 키보드는 기기에 맡기고 브라우저의 안전 영역과 가시 영역을 사용한다.
+
+## 질문과 강의 결과 (2026-12-22)
+
+[OhPin 06 · 질문과 강의 결과](https://www.figma.com/design/wEGQzIWeIgvYvWF7hTYgPj/?node-id=788-64325)와 `docs/ohpin-figma-ui-redesign.md` §4.8을 적용한다. 질문 본문과 작성자, 선택 여부, 공감 상태를 구분한다. 배지와 탭은 화면 폭에 맞춰 크기를 조절하고 작은 아이콘에도 조작 영역과 초점 표시를 유지한다.
+
+## 워크스페이스 (2026-12-22)
+
+[OhPin 05 · 워크스페이스](https://www.figma.com/design/wEGQzIWeIgvYvWF7hTYgPj/?node-id=788-64318)와 `docs/ohpin-figma-ui-redesign.md` §4.7을 적용한다. 폴더와 자료가 같은 그리드와 표 기준을 사용한다. 화면 제목, 목록 제목, 실제 슬라이드 미리보기와 폴더 표시를 공유한다. 좁은 폭에서도 메뉴와 강의 동작을 유지한다.
+
+## 오버레이와 피드백 (2026-12-22)
+
+[OhPin 04 · 오버레이와 피드백](https://www.figma.com/design/wEGQzIWeIgvYvWF7hTYgPj/?node-id=788-64311)와 `docs/ohpin-figma-ui-redesign.md` §4.6을 적용한다. 확인·입력 모달은 320/440px 공통 틀과 검정 30% 딤을 사용한다. 업로드 상태는 문구와 아이콘 또는 진행률로 표시한다. 토스트와 검색 결과 없음 안내는 별도로 재사용한다.
+
+## 아이콘과 표시 (2026-12-21)
+
+[OhPin 03 · 아이콘과 표시](https://www.figma.com/design/wEGQzIWeIgvYvWF7hTYgPj/?node-id=788-64304)와 `docs/ohpin-figma-ui-redesign.md` §4.5를 적용한다. 아이콘은 24px 기준 원본의 비율과 여백을 보존한다. 장식은 읽기에서 제외하고 버튼에는 별도의 동작 이름을 둔다. 상태는 텍스트와 색으로 함께 표시한다. 숫자는 자릿수에 맞춰 늘린다. 고정 표시와 강의 질문 PIN을 구분하고, 각 화면의 좌표와 클릭 영역을 보존한다.
+
+## 탐색과 메뉴 (2026-12-21 승인)
+
+[OhPin 02 · 탐색과 메뉴](https://www.figma.com/design/wEGQzIWeIgvYvWF7hTYgPj/?node-id=206-5165)와 `docs/ohpin-figma-ui-redesign.md` §4.4를 탐색 UI에 우선 적용한다. `app/component/navigation`의 공통 부품은 기존 `--control-*` 토큰을 사용한다. 주소 이동은 링크, 패널 전환은 탭, 목록 필터와 보기 선택은 눌림 상태를 가진 버튼으로 구분한다. 선택, 마우스 올림, 키보드 초점을 각각 표시한다. 작은 그림의 바깥까지 누를 수 있게 한다.
+
+## 입력과 조작 (2026-12-21 승인)
+
+[OhPin 01 · 입력과 조작](https://www.figma.com/design/wEGQzIWeIgvYvWF7hTYgPj/?node-id=788-64291)과 `docs/ohpin-figma-ui-redesign.md` §4.3을 공통 컨트롤에 우선 적용한다. 아래 기존 색상·버튼·입력 규격은 이전 전 화면에만 적용한다. 화면은 배치와 너비를, `app/component/control`은 상태와 내부 모양을 관리한다. 기존 전역 브랜드와 화면 확대 규칙은 유지한다.
+
+- 새 컨트롤은 `--control-*`을 쓴다. 기본 강조는 #3870FF, 흰 글자 버튼은 명도 대비를 보정한 파랑 #346BFA, 빨강 #D43E43을 쓴다.
+- PC 기본 버튼은 높이 44px, 둥근 양끝, 좌우 여백 20px이다. PC 입력창은 높이 44px, 반경 12px, 좌우 여백 12px이다. 본문은 Pretendard 14px, 행간 130%를 쓴다.
+- 키보드 초점, 감소된 모션, 조작 영역(PC 40px, 모바일 44px 이상)을 유지한다. 작은 아이콘, 선택 표시, 스위치는 바깥 버튼이나 레이블까지 눌리도록 구성한다.
+
 ## 현재 UI 기준: OhPin Figma (2026-10-02 승인)
 
 새 작업은 `docs/ohpin-figma-ui-redesign.md`와 `app/_design-system/tokens.css`를 기준으로 한다. 브랜드는 Blue/600 #0F62FE, 본문은 Navy/900 #141F38, 페이지는 Navy/50 #F4F6FA, 테두리는 Navy/150 #DDE2EC, 무대는 Navy/950 #0B1226이다. 폴더는 Blue·Sky·Navy·Slate 네 팔레트다. 기존 토큰 이름은 새 의미 토큰의 별칭으로 유지한다. 아래 과거 색상 수치와 충돌하면 새 토큰을 우선한다. 전역에는 토큰과 primitive만 두고 화면 CSS는 해당 route/component가 소유한다. 로고 외 버튼·배경·글자에 그라데이션을 쓰지 않는다.

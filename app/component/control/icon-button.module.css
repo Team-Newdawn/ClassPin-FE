@@ -1,0 +1,32 @@
+.icon {
+  --side: 46px;
+  --glyph: 24px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--side);
+  height: var(--side);
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius-md);
+  background: var(--control-surface);
+  color: var(--control-text-primary);
+  transition: background-color var(--control-duration);
+}
+.icon::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, (100% - var(--control-target)) / 2);
+}
+.icon:where(:hover, :active) { background: var(--control-brand-soft); }
+.fill { --side: 44px; border: 0; background: var(--control-brand-soft); }
+.fill:where(:hover, :active) { background: var(--control-brand-muted); }
+.round { border-radius: var(--control-radius-full); }
+.round:where(.fill) { background: var(--control-subtle-hover); }
+.round:where(.fill:hover, .fill:active) { background: var(--control-border); }
+.s { --side: 36px; --glyph: 20px; }
+.xs { --side: 28px; --glyph: 18px; }
+.icon > :where(img, svg) { width: var(--glyph); height: var(--glyph); }
+.icon:disabled { background: var(--control-subtle); color: var(--control-text-disabled); opacity: 1; }
+.icon:disabled > img { opacity: .45; }

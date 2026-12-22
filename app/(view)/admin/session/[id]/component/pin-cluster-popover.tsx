@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown } from "@/app/component/icon/icons";
+import { ShortQuestionRow } from "@/app/component/question/short-question-row";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import type { Question } from "@/app/_model/core/types";
 import { useQuestionSummary, type SummaryPurpose } from "./pin-cluster-controller";
@@ -62,10 +62,14 @@ export function PinClusterPopover({ questions, folder, summary, highlightedId, o
   >
     <QuestionSummary questions={questions} folder={folder} text={summary} />
     {/* 닫기는 Escape·바깥 클릭. 처음 초점은 목록 펼치기 버튼에 둔다. */}
-    <button type="button" className={styles.toggle} autoFocus aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
-      <span><b>{t("session.clusterViewCount", { count: questions.length })}</b>{t("session.clusterViewAll")}</span>
-      <ChevronDown aria-hidden="true" />
-    </button>
+    <ShortQuestionRow className={styles.toggle} autoFocus aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+      <span className={styles.action}><b>{t("session.clusterViewCount", { count: questions.length })}</b>{t("session.clusterViewAll")}</span>
+      {open && <span className={styles.preview} aria-hidden="true">{sorted.find(q => q.id === highlightedId)?.text ?? sorted[0]?.text}</span>}
+      <picture>
+        <source media="(max-width: 600px)" srcSet={open ? "/assets/design/question/collapse-mobile.svg" : "/assets/design/question/expand-mobile.svg"} width={14} height={14} />
+        <Image src="/assets/design/question/expand.svg" alt="" width={20} height={20} />
+      </picture>
+    </ShortQuestionRow>
     <div id={listId} className={styles.list} hidden={!open}>
       <div className={styles.listHeader}>
         <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} aria-label={t("student.sortQuestions")}>
@@ -73,11 +77,11 @@ export function PinClusterPopover({ questions, folder, summary, highlightedId, o
           <option value="newest">{t("student.sortByNewest")}</option>
         </select>
       </div>
-      {sorted.map((question) => <button key={question.id} type="button" aria-pressed={question.id === highlightedId} onClick={() => onHighlight(question.id)}>
+      {sorted.map((question) => <ShortQuestionRow key={question.id} aria-pressed={question.id === highlightedId} onClick={() => onHighlight(question.id)}>
         <span className={styles.number} aria-hidden="true">{numbers.get(question.id)}</span>
         <span className={styles.text}>{question.text}</span>
         <span className={styles.empathy} aria-label={t("question.empathyCount", { count: question.reactionCount })}><Image src="/assets/design/cluster-thumb.svg" width={12} height={12} alt="" />{question.reactionCount}</span>
-      </button>)}
+      </ShortQuestionRow>)}
     </div>
   </section>;
 }

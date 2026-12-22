@@ -1,11 +1,13 @@
 "use client";
 
+import { Button, buttonClass } from "@/app/component/control/button";
 import Link from "next/link";
 import { Check } from "@/app/component/icon/icons";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { ParticipationHeader } from "../../component/participation-status";
 import statusStyles from "../../component/participation-status.module.css";
 import { usePlatformExperienceController } from "../controller";
+import { TextArea } from "@/app/component/control/text-area";
 import styles from "./platform-experience-form.module.css";
 
 const RESPONSE_MAX = 1000;
@@ -25,7 +27,7 @@ export function PlatformExperienceForm({ code }: {
           <span><Check /></span>
           <h1>{t("experience.successTitle")}</h1>
           <p>{t("experience.successDescription")}</p>
-          <Link className="btn primary large full" href={homeHref}>{t("experience.finish")}</Link>
+          <Link className={buttonClass({ full: true })} href={homeHref}>{t("experience.finish")}</Link>
         </div> : <>
           <span className="eyebrow">{t("experience.eyebrow")}</span>
           <h1>{t("experience.title")}</h1>
@@ -34,7 +36,7 @@ export function PlatformExperienceForm({ code }: {
             <label className="experience-field">
               <span>{t("experience.experienceLabel")}</span>
               <span className="textarea-wrap">
-                <textarea
+                <TextArea
                   value={experience}
                   onChange={(event) => setExperience(event.target.value)}
                   maxLength={RESPONSE_MAX}
@@ -47,7 +49,7 @@ export function PlatformExperienceForm({ code }: {
             <label className="experience-field">
               <span>{t("experience.improvementLabel")}</span>
               <span className="textarea-wrap">
-                <textarea
+                <TextArea
                   value={improvement}
                   onChange={(event) => setImprovement(event.target.value)}
                   maxLength={RESPONSE_MAX}
@@ -59,11 +61,8 @@ export function PlatformExperienceForm({ code }: {
             </label>
             {error && <p className="experience-error" role="alert">{error}</p>}
             <div className={statusStyles.actions}>
-              <Link href={homeHref}>{t("experience.home")}</Link>
-              <button type="submit" disabled={submitting} aria-busy={submitting}>
-              {submitting && <span className="spinner" />}
-              {t("experience.submit")}
-            </button>
+              <Link className={buttonClass({ variant: "white" })} href={homeHref}>{t("experience.home")}</Link>
+              <Button full loading={submitting} type="submit">{t("experience.submit")}</Button>
             </div>
           </form>
         </>}

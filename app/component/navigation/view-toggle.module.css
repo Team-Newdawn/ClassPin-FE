@@ -1,0 +1,34 @@
+.toggle {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--control-radius-md);
+  background: var(--control-subtle);
+}
+.toggle button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 40px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--control-radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.toggle button::after {
+  content: "";
+  position: absolute;
+  height: var(--control-target);
+  width: var(--control-target);
+}
+.toggle button:hover { background: var(--control-subtle-hover); }
+.toggle button[aria-pressed="true"] { background: var(--control-surface); box-shadow: var(--shadow-xs); }
+.toggle button:focus-visible { outline: 2px solid var(--control-brand); }
+.toggle .mobile { display: none; }
+
+@media (max-width: 600px) {
+  .toggle button { display: none; }
+  .toggle .mobile { display: grid; background: var(--control-surface); }
+}

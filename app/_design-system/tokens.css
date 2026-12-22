@@ -1,6 +1,35 @@
 /* OhPin Figma 161:5039. Screen styles use semantic tokens. */
 :root {
- --color-overlay:rgb(11 18 38 / 24%);
+  /* OhPin 01 · 입력과 조작. 기존 화면의 전역 팔레트는 유지한다. */
+  --control-brand: #3870ff;
+  --control-brand-hover: #2d5ce0;
+  --control-brand-soft: #f4f7ff;
+  --control-thumbnail: #edf2ff;
+  --control-brand-muted: #e8eeff;
+  --control-text-primary: #222c3b;
+  --control-text-secondary: #5f6c80;
+  --control-text-disabled: #a4afbf;
+  --control-border: #d7dde6;
+  --control-border-strong: #c9d1dc;
+  --control-surface: var(--pin-neutral-0);
+  --control-canvas: #f6f8fc;
+  --control-subtle: #eef1f6;
+  --control-subtle-hover: #e4e8ef;
+  --control-danger: var(--color-error);
+  --control-success: var(--color-success);
+  /* 흰색 14px 글자 대비 4.5:1 이상 */
+  --control-blue-button: #346bfa;
+  --control-red-button: #d43e43;
+  --control-radius-sm: 6px;
+  --control-radius-md: 8px;
+  --control-radius-lg: 12px;
+  --control-radius-full: 9999px;
+  --control-body: 14px;
+  --control-caption: 12px;
+  --control-line-height: 1.3;
+  --control-target: 40px;
+  --control-duration: 140ms;
+ --color-overlay: rgb(0 0 0 / 30%);
   --pin-blue-50:#eef4ff; --pin-blue-100:#dce8ff; --pin-blue-200:#b9d1ff; --pin-blue-300:#8db3ff; --pin-blue-400:#5b92ff; --pin-blue-500:#2e75ff; --pin-blue-600:#0f62fe; --pin-blue-700:#0b4fd1; --pin-blue-800:#0c3f9f; --pin-blue-900:#0e3274;
   --pin-neutral-0:#fff; --pin-neutral-50:#f4f6fa; --pin-neutral-100:#e9edf4; --pin-neutral-150:#dde2ec; --pin-neutral-200:#cbd2e0; --pin-neutral-300:#a3aec4; --pin-neutral-400:#7483a0; --pin-neutral-500:#53627f; --pin-neutral-600:#3a4763; --pin-neutral-700:#27324c; --pin-neutral-800:#1b2540; --pin-neutral-900:#141f38; --pin-neutral-950:#0b1226;
   --color-brand:var(--pin-blue-600); --color-brand-hover:var(--pin-blue-700); --color-brand-subtle:var(--pin-blue-50);
@@ -22,6 +51,12 @@
    r = 창 너비 / 1920. 기본 비율은 r의 110%다(2026-12-10 사용자 결정: r 그대로는 작다). 1746px 이상 100%, 1396px에서 80%(가장 작은 값),
    그보다 좁으면 다시 커져 1024px 이하에서 100%가 되고 그 아래는 기존 미디어 쿼리가 맡는다.
    .7273 = .8 / 1.1, 1.031 = (1 - .8) / (.7273 - 1024 / 1920). zoom 계산을 모르는 브라우저는 100%로 남는다. */
+@media (pointer: coarse), (max-width: 767px) {
+  :root { --control-target: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --control-duration: 0ms; }
+}
 @supports (zoom:calc(tan(atan2(1px,1px)))) {
   html:has([data-desktop-ui]) { --ui-zoom:min(1,max(1.1 * tan(atan2(100vw,1920px)),.8 + (.7273 - tan(atan2(100vw,1920px))) * 1.031)); zoom:var(--ui-zoom); }
 }

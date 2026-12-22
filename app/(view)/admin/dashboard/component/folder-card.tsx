@@ -5,12 +5,35 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { CLASS_FOLDER_COLOR_OPTIONS, folderColorStyle, normalizeClassFolderName } from "@/app/_model/core/types";
 import { timeAgo } from "@/app/_model/core/i18n";
-import { SlideCanvas } from "@/app/component/slide/slide-canvas";
+import { FileThumbnail } from "@/app/component/slide/file-thumbnail";
+import { FolderIcon, FolderSwatch } from "@/app/component/icon/folder-icon";
+import { DesignIcon } from "@/app/component/icon/design-icon";
 import { ActionMenu, closeActionMenu } from "@/app/component/control/action-menu";
 
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import type { FolderSummary } from "@/app/_model/material/stats";
+import { Input } from "@/app/component/control/input";
+import { BottomSheet } from "@/app/component/dialog/bottom-sheet";
+import menuStyles from "@/app/component/navigation/menu.module.css";
+import { PinnedIcon } from "@/app/component/indicator/pinned-icon";
 import styles from "./folder-card.module.css";
+
+const cardAssets = "/assets/design/folder-card";
+
+export function AddFolderCard({ onClick }: { onClick: () => void }) {
+  const { t } = useLanguage();
+  return (
+    <button type="button" className={styles.add} onClick={onClick}>
+      <span className={styles.addFace}>
+        <picture>
+          <source media="(max-width: 600px)" srcSet={`${cardAssets}/plus-mobile.svg`} />
+          <Image src="/assets/design/dashboard/plus-large.svg" alt="" width={32} height={32} />
+        </picture>
+        {t("folders.createNew")}
+      </span>
+    </button>
+  );
+}
 
 export function FolderCard({ folder, view, deleting, pinned, onRename, onDelete, onPin, onColor }: {
   folder: FolderSummary;
@@ -28,6 +51,8 @@ export function FolderCard({ folder, view, deleting, pinned, onRename, onDelete,
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const light = folder.colorIndex === 5;
+  const dots = <Image src={`${cardAssets}/dots-gray-mobile.svg`} alt="" width={20} height={20} />;
   const Root = view === "list" ? "tr" : "article";
   const Cell = view === "list" ? "td" : "div";
   const updated = <span className={styles.updated} title={t("folders.updatedBasis")}>{folder.updatedAt ? <time dateTime={folder.updatedAt}>{timeAgo(locale, folder.updatedAt)}</time> : "—"}</span>;
@@ -54,50 +79,58 @@ export function FolderCard({ folder, view, deleting, pinned, onRename, onDelete,
   const actions = <>
         <Link href={`/admin/folders/${folder.id}`}>{icon("open")}{t("folders.openMenu")}</Link>
         <button type="button" onClick={(event) => { dismissMenu(event.currentTarget); setRenameError(false); setDraft(folder.name); }}>{icon("rename")}{t("folders.rename")}</button>
-        <button type="button" aria-pressed={pinned} title={t("folders.browserPreference")} onClick={(event) => { dismissMenu(event.currentTarget); onPin?.(); }}>{icon("pin")}{t(pinned ? "folders.unpin" : "folders.pin")}</button>
+        <button type="button" aria-pressed={pinned} title={t("folders.browserPreference")} onClick={(event) => { dismissMenu(event.currentTarget); onPin?.(); }}><PinnedIcon selected={pinned} size={16} />{t(pinned ? "folders.unpin" : "folders.pin")}</button>
         <div className={styles.colors}><span>{t("folders.folderColor")}</span><div role="group" aria-label={t("folders.folderColor")}>
-          {CLASS_FOLDER_COLOR_OPTIONS.map((index) => <button key={index} type="button" style={folderColorStyle(index)} aria-pressed={folder.colorIndex === index} aria-label={t(`folders.color${index}`)} title={t("folders.browserPreference")} onClick={(event) => { dismissMenu(event.currentTarget); onColor?.(index); }}>{folder.colorIndex === index && <Image src="/assets/design/dashboard/check-white.svg" alt="" width={16} height={16} />}</button>)}
+          {CLASS_FOLDER_COLOR_OPTIONS.map((index) => <button key={index} type="button" aria-pressed={folder.colorIndex === index} aria-label={t(`folders.color${index}`)} title={t("folders.browserPreference")} onClick={(event) => { dismissMenu(event.currentTarget); onColor?.(index); }}><FolderSwatch colorIndex={index} selected={folder.colorIndex === index} /></button>)}
         </div></div>
-        <button type="button" className={styles.destructive} onClick={(event) => { dismissMenu(event.currentTarget); onDelete?.(); }}>{icon("delete")}{t("folders.delete")}</button>
+        <button type="button" data-danger onClick={(event) => { dismissMenu(event.currentTarget); onDelete?.(); }}>{icon("delete")}{t("folders.delete")}</button>
   </>;
   const menu = onRename && onDelete && <>
     <ActionMenu name="folder-card-actions" className={styles.menu} triggerClassName={styles.menuTrigger} panelClassName={styles.popover}
+      trigger={view === "list" ? dots : light ? <DesignIcon name="dots" /> : <Image src={`${cardAssets}/dots-white.svg`} alt="" width={24} height={24} />}
       label={t("folders.folderMenu", { name: folder.name })} disabled={deleting || saving} busy={deleting} floating={view === "list"}>
       {actions}
     </ActionMenu>
     <button className={styles.sheetTrigger} type="button" aria-label={t("folders.folderMenu", { name: folder.name })} aria-haspopup="dialog" disabled={deleting || saving} onClick={() => sheet.current?.showModal()}>
-      <Image src="/assets/design/dots.svg" alt="" width={18} height={18} />
+      {view === "list" || light ? dots :
+        <Image src={`${cardAssets}/dots-white-mobile.svg`} alt="" width={20} height={20} />}
     </button>
-    <dialog ref={sheet} className={`${styles.popover} ${styles.sheet}`} aria-label={t("folders.folderMenu", { name: folder.name })} onClick={(event) => {
-      if (event.target === event.currentTarget && event.clientY < event.currentTarget.getBoundingClientRect().top) sheet.current?.close();
-    }}>
-      <form method="dialog"><button aria-label={t("common.close")} className={styles.sheetHandle} /></form>
+    <BottomSheet ref={sheet} className={`${menuStyles.rows} ${styles.sheet}`} label={t("folders.folderMenu", { name: folder.name })}>
       {actions}
-    </dialog>
+    </BottomSheet>
   </>;
 
   return (
-    <Root className={view === "list" ? styles.row : styles.root} style={folderColorStyle(folder.colorIndex)}>
+    <Root className={view === "list" ? styles.row : styles.root} data-color={folder.colorIndex} style={folderColorStyle(folder.colorIndex)}>
       <Cell className={styles.materialCell}>
         <div className={styles.link}>
           <Link className={styles.openLink} href={`/admin/folders/${folder.id}`} aria-label={t("folders.openFolder", { name: folder.name })} />
           {view === "grid" ? <span className={styles.visual} aria-hidden="true">
-            <svg className={styles.back} viewBox="0 0 263 212" preserveAspectRatio="none"><path d="M0 16C0 7.2 7.2 0 16 0h86.2c2.7 0 5.3.7 7.7 2l31.3 17.1c2.4 1.3 5 2 7.7 2H247c8.8 0 16 7.2 16 16V196c0 8.8-7.2 16-16 16H16c-8.8 0-16-7.2-16-16Z" /></svg>
-            {folder.covers.length ? folder.covers.map((slide) => <span key={slide.id} className={styles.paper}><SlideCanvas slide={slide} compact /></span>) : <span className={styles.paper} />}
-            <span className={styles.front} />
-          </span> : <span className={styles.folderIcon}><i /></span>}
+            <picture className={styles.back}>
+              <source media="(max-width: 600px)" srcSet={`${cardAssets}/back-mobile-${folder.colorIndex}.svg`} />
+              <Image src={`${cardAssets}/back-${folder.colorIndex}.svg`} alt="" fill />
+            </picture>
+            {folder.covers.length ? folder.covers.map((slide) => (
+              <FileThumbnail key={slide.id} slide={slide} className={styles.paper} />
+            )) : <FileThumbnail className={styles.paper} />}
+            <span className={styles.glass} />
+            <picture className={styles.front}>
+              <source media="(max-width: 600px)" srcSet={`${cardAssets}/front-mobile-${folder.colorIndex}.svg`} />
+              <Image src={`${cardAssets}/front-${folder.colorIndex}.svg`} alt="" fill />
+            </picture>
+          </span> : <FolderIcon colorIndex={folder.colorIndex} size={36} />}
           <span className={styles.body}>
-            {draft !== null ? <input ref={inputRef} autoFocus className={styles.renameInput} value={draft} disabled={saving} maxLength={80} aria-label={t("folders.folderName")} aria-invalid={renameError} aria-describedby={renameError ? `rename-error-${folder.id}` : undefined}
+            {draft !== null ? <Input controlSize="inline" ref={inputRef} autoFocus className={styles.renameInput} value={draft} disabled={saving} maxLength={80} aria-label={t("folders.folderName")} aria-invalid={renameError} aria-describedby={renameError ? `rename-error-${folder.id}` : undefined}
               onFocus={(event) => event.currentTarget.setSelectionRange(event.currentTarget.value.length, event.currentTarget.value.length)}
               onChange={(event) => { setDraft(event.target.value); setRenameError(false); }}
               onBlur={(event) => void finishRename(event.currentTarget.value)}
-              onKeyDown={(event) => { if (event.nativeEvent.isComposing) return; if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } if (event.key === "Escape") { event.preventDefault(); setDraft(null); setRenameError(false); } }} /> : <b className={styles.title}>{view === "list" && pinned && <Image className={styles.mobilePin} src="/assets/design/dashboard/pin-filled.svg" alt={t("folders.pin")} width={15} height={15} />}{folder.name}</b>}
+              onKeyDown={(event) => { if (event.nativeEvent.isComposing) return; if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } if (event.key === "Escape") { event.preventDefault(); setDraft(null); setRenameError(false); } }} /> : <b className={styles.title}>{view === "list" && pinned && <PinnedIcon className={styles.mobilePin} selected size={15} alt={t("folders.pin")} />}{folder.name}</b>}
             {renameError && <span id={`rename-error-${folder.id}`} className={styles.renameError} role="alert">{t("folders.renameError")}</span>}
             <span className={styles.stats}><span>{folder.materialCount} {t("folders.materials")}</span>{updated}</span>
           </span>
         </div>
       </Cell>
-      {view === "list" ? <><td className={styles.pinCell}><button type="button" className={styles.pinButton} aria-pressed={pinned} aria-label={t(pinned ? "folders.unpin" : "folders.pin")} onClick={onPin}><Image src={`/assets/design/dashboard/pin-${pinned ? "filled" : "outline"}.svg`} alt="" width={20} height={20} /></button></td><td>{folder.materialCount}</td><td>{updated}</td><td className={styles.menuCell}>{menu}</td></> : <>{pinned && <Image className={styles.pinMark} src="/assets/design/dashboard/pin-white.svg" alt={t("folders.pin")} width={20} height={20} />}{menu}</>}
+      {view === "list" ? <><td className={styles.pinCell}><button type="button" className={styles.pinButton} aria-pressed={pinned} aria-label={t(pinned ? "folders.unpin" : "folders.pin")} title={t(pinned ? "folders.unpin" : "folders.pin")} onClick={onPin}><PinnedIcon selected={pinned} /></button></td><td>{folder.materialCount}</td><td>{updated}</td><td className={styles.menuCell}>{menu}</td></> : <>{pinned && <Image className={styles.pinMark} src={`${cardAssets}/pin-${light ? "gray" : "white"}.svg`} alt={t("folders.pin")} width={20} height={20} />}{menu}</>}
     </Root>
   );
 }

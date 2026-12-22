@@ -1,0 +1,56 @@
+.marker {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  grid-template: 100% / 100%;
+  isolation: isolate;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* The SVG includes a shadow. Keep the colored dot centered on the saved point. */
+.marker::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -88.54% -105.21% -121.87%;
+  background: var(--pin-art) center / contain no-repeat;
+}
+.marker[data-state="selected"] { width: 20px; height: 20px; }
+.marker[data-state="selected"]::before { inset: -100% -112.5% -125%; }
+.mobile { width: 12px; height: 12px; }
+.mobile::before { inset: -88.1% -104.76% -121.43%; }
+.mobile[data-state="selected"] { width: 14px; height: 14px; }
+.mobile[data-state="selected"]::before { inset: -121.43% -135.71% -150%; }
+
+.marker.cluster { width: 51px; height: 51px; font-size: 13.322px; }
+.mobile.cluster { width: 34px; height: 34px; font-size: 8.882px; }
+.mobile.cluster[data-state="selected"] { width: 46px; height: 46px; font-size: 11px; }
+.marker.cluster[data-state]::before { inset: -25.49%; }
+.cluster > b {
+  display: grid;
+  place-items: center;
+  width: 58.824%;
+  min-width: max-content;
+  height: 58.824%;
+  box-sizing: border-box;
+  border: .263em solid var(--control-surface);
+  border-radius: 50%;
+  background: var(--control-brand);
+  color: var(--control-surface);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.cluster[data-state="muted"] > b { background: var(--pin-blue-300); color: var(--pin-neutral-900); }
+.cluster[data-state="selected"] > b { box-shadow: 0 0 0 3.75px var(--pin-blue-100); }
+.mobile.cluster[data-state="selected"] > b { box-shadow: none; }
+.mobile.cluster[data-state="selected"]::after {
+  content: "";
+  position: absolute;
+  width: 22.04px;
+  height: 22.04px;
+  background: url("/assets/design/indicators/halo-mo-ring.svg") center / contain no-repeat;
+}

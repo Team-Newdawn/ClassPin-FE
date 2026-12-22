@@ -1,0 +1,25 @@
+.modal {
+  width: min(440px, calc(100 * var(--vw) - 32px));
+  max-height: calc(100 * var(--dvh) - 32px);
+  margin: auto;
+  padding: 20px 24px 16px;
+  border: 0;
+  border-radius: var(--radius-modal);
+  color: var(--control-text-primary);
+  background: var(--control-surface);
+  box-shadow: 0 20px 60px rgb(5 15 46 / 6%);
+  line-height: var(--control-line-height);
+  letter-spacing: -.005em;
+}
+
+.compact { width: min(320px, calc(100 * var(--vw) - 32px)); }
+@media (max-width: 350px) {
+  .compact { padding-inline: 16px; }
+}
+
+.modal::backdrop { background: var(--color-overlay); }
+:where(.modal[open]) { display: flex; flex-direction: column; gap: 32px; overflow: auto; }
+.modal > header { display: flex; align-items: center; gap: 8px; }
+.modal > header > h2 { margin: 0; font-size: 20px; line-height: inherit; overflow-wrap: anywhere; }
+.modal > footer, .modal > form > footer { display: flex; gap: 8px; }
+.modal > footer > button, .modal > form > footer > button { flex: 1; }

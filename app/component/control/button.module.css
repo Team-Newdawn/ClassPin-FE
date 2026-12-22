@@ -1,0 +1,68 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0 20px;
+  min-height: 44px;
+  min-width: 60px;
+  position: relative;
+  border: 0;
+  border-radius: var(--control-radius-full);
+  background: var(--control-blue-button);
+  color: var(--control-surface);
+  font-size: var(--control-body);
+  font-weight: 600;
+  line-height: var(--control-line-height);
+  letter-spacing: -.005em;
+  text-decoration: none;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  transition: background-color var(--control-duration);
+}
+.button::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, (100% - var(--control-target)) / 2) 0;
+}
+.button:where(:hover, :active) { background: var(--control-brand-hover); }
+.red { background: var(--control-red-button); }
+.red:where(:hover, :active) { background: var(--color-error-hover); }
+.gray, .white { background: var(--control-subtle); color: var(--control-text-primary); }
+.gray:where(:hover, :active) { background: var(--control-subtle-hover); }
+.white {
+  background: var(--control-surface);
+  border: 1px solid var(--control-border);
+}
+.white:where(:hover, :active) { background: var(--control-canvas); }
+.button:disabled {
+  background: var(--control-subtle);
+  color: var(--control-text-disabled);
+  opacity: 1;
+}
+.button[aria-busy=true] { cursor: wait; }
+.button .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .button .spinner { animation: none; } }
+.pc-s { min-height: 36px; }
+.mobile { min-height: 40px; font-weight: 500; }
+.mobile-s {
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  font-size: var(--control-caption);
+  font-weight: 400;
+}
+@media (max-width: 400px) {
+  .button { padding-inline: var(--space-2); }
+}
+.full { width: 100%; }
+.button > svg { flex: none; width: 20px; height: 20px; }
+.mobile-s > svg { width: 14px; height: 14px; }

@@ -1,0 +1,18 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 200px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--control-canvas);
+  color: var(--control-text-secondary);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: var(--control-line-height);
+  letter-spacing: -.005em;
+  text-align: center;
+}

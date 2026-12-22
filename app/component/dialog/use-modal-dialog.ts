@@ -28,6 +28,7 @@ export function useModalDialog(busy: boolean, onClose: () => void, focus: string
     // Close requests that skip the handler above (Esc with focus outside the dialog, Android back). One the page may
     // not refuse closes the dialog natively; open it again so the screen still matches the state.
     onCancel: (event: SyntheticEvent<HTMLDialogElement>) => {
+      if (event.target !== event.currentTarget) return;
       const dialog = event.currentTarget;
       if (!event.cancelable) { setTimeout(() => { if (dialog.isConnected && !dialog.open) dialog.showModal(); }); return; }
       event.preventDefault();

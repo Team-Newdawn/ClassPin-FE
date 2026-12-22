@@ -1,7 +1,9 @@
 "use client";
 
+import { Button } from "@/app/component/control/button";
 import { useId, type ReactNode } from "react";
 import { useLanguage } from "@/app/_controller/provider/language-context";
+import { Modal } from "./modal";
 import { useModalDialog } from "./use-modal-dialog";
 import styles from "./confirm-dialog.module.css";
 
@@ -27,12 +29,12 @@ export function ConfirmDialog({ title, description, confirm, saving, error, tone
   const id = useId();
   const dialog = useModalDialog(saving, onClose, "footer button");
 
-  return <dialog {...dialog} className={`${styles.root} ${compact ? styles.compact : ""} ${className}`} aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-description` : undefined}>
+  return <Modal {...dialog} compact={compact} className={`${styles.root} ${compact ? styles.compact : ""} ${className}`} aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-description` : undefined}>
     <div><h2 id={`${id}-title`}>{title}</h2>
       {description && <p id={`${id}-description`}>{description}</p>}</div>
     {children}
     {error && <p role="alert" className={styles.error}>{error}</p>}
-    <footer>{cancelLabel !== null && <button type="button" disabled={saving} onClick={onClose}>{cancelLabel ?? t("common.cancel")}</button>}
-      <button type="button" className={`${styles.confirm} ${tone === "primary" ? styles.primary : ""}`} disabled={saving} onClick={onConfirm}>{saving ? confirm.saving : confirm.label}</button></footer>
-  </dialog>;
+    <footer>{cancelLabel !== null && <Button variant="gray" disabled={saving} onClick={onClose}>{cancelLabel ?? t("common.cancel")}</Button>}
+      <Button variant={tone === "primary" ? "blue" : "red"} disabled={saving} onClick={onConfirm}>{saving ? confirm.saving : confirm.label}</Button></footer>
+  </Modal>;
 }

@@ -1,0 +1,53 @@
+/* Only direct children are rows. Nested language and folder colour buttons keep their own geometry. */
+.rows > :where(a, button),
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--control-target);
+  padding: 4px 10px;
+  border: 0;
+  border-block: 2px solid transparent;
+  border-radius: var(--control-radius-md);
+  background: transparent padding-box;
+  color: var(--control-text-primary);
+  font: inherit;
+  font-size: var(--control-body);
+  font-weight: 500;
+  line-height: var(--control-line-height);
+  text-decoration: none;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.rows > :where(a, button) > img,
+.item > img { flex: none; }
+.rows > :where(a, button):hover,
+.item:hover { background-color: var(--control-subtle); }
+.rows > :where(a, button):focus-visible,
+.item:focus-visible { outline: 2px solid var(--control-brand); outline-offset: -2px; }
+.rows > button:disabled,
+.item[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.rows > [data-danger] { color: var(--color-error-hover); }
+.rows > [data-danger]:hover { background-color: var(--color-error-bg); }
+.rows > [aria-checked="true"],
+.item[aria-current="page"] {
+  color: var(--control-brand-hover);
+  background-color: var(--control-brand-muted);
+  font-weight: 700;
+}
+.rows > hr {
+  width: 100%;
+  height: 1px;
+  margin: 4px 0;
+  border: 0;
+  background: var(--control-border);
+}
+.label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+@media (max-width: 600px) {
+  .rows > :where(a, button),
+  .item { min-height: 48px; border-block: 0; font-size: 16px; }
+}

@@ -5,6 +5,8 @@ import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useSessions } from "@/app/_controller/provider/session-store";
 import { CLASS_FOLDER_PURPOSE_LABEL_MAX, type ClassFolder, type ClassFolderPurpose } from "@/app/_model/core/types";
 import { FOLDER_PURPOSE_OPTIONS } from "@/app/component/dialog/folder-create-dialog";
+import { Input } from "@/app/component/control/input";
+import { Radio } from "@/app/component/control/radio";
 import styles from "./lecture-type.module.css";
 
 /**
@@ -38,11 +40,11 @@ export function LectureType({ folder }: { folder: ClassFolder | undefined }) {
     {folder && <>
       <fieldset className={styles.chips} disabled={saving} aria-labelledby="lecture-type-title">
         {FOLDER_PURPOSE_OPTIONS.map((option) => <label key={option.value} className={styles.chip}>
-          <input className="sr-only" type="radio" name="lecture-type" checked={folder.purpose === option.value} onChange={() => void save(option.value, label)} />
+          <Radio indicator={false} name="lecture-type" checked={folder.purpose === option.value} onChange={() => void save(option.value, label)} />
           {t(option.label)}
         </label>)}
       </fieldset>
-      {folder.purpose === "other" && <input className={styles.label} value={label} maxLength={CLASS_FOLDER_PURPOSE_LABEL_MAX} disabled={saving}
+      {folder.purpose === "other" && <Input value={label} maxLength={CLASS_FOLDER_PURPOSE_LABEL_MAX} disabled={saving}
         placeholder={t("folders.purposeOtherLabelPlaceholder")} aria-label={t("folders.purposeOtherLabelPlaceholder")}
         onChange={(event) => setLabel(event.target.value)} onBlur={() => { if (label.trim() !== (folder.purposeLabel ?? "")) void save("other", label); }} />}
       {error && <p role="alert" className={styles.error}>{copy("강의 유형을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save the lecture type. Please try again.")}</p>}

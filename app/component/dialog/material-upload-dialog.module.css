@@ -1,95 +1,145 @@
-/* Figma 329:62990. 저장할 폴더 목록(.selector)은 대화상자 안에서 위로 펼쳐진다(329:63157). */
-.root{width:min(440px,calc(100 * var(--vw) - 32px));max-height:calc(100 * var(--dvh) - 32px);overflow:hidden;padding:20px 24px 16px;border:0;border-radius:var(--radius-modal);color:var(--color-text-primary);background:var(--color-bg-surface);box-shadow:0 20px 60px rgb(5 15 46 / 6%)}
-.root[open]{display:flex;flex-direction:column;gap:32px}.root::backdrop{background:var(--color-overlay)}
-.root button{font-family:inherit;cursor:pointer}.root button:focus-visible,.search input:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
-.header{display:flex;align-items:center;gap:8px}
-.header span{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--color-brand-subtle)}
-.header h2{margin:0;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-.005em}
-/* 낮은 창에서는 가운데(.body)만 스크롤한다. 그래야 머리와 버튼이 남고 .selector 위치가 맞는다. 여백 4px은 초점 테두리가 잘리지 않게 한다. */
-.body{display:flex;flex-direction:column;gap:24px;min-height:0;margin:-4px;padding:4px;overflow-y:auto}
-.body>*{flex:none}
-.dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;padding:32px 0;border:1.5px dashed var(--color-border-strong);border-radius:16px;background:var(--color-brand-subtle);color:var(--color-text-primary)}
-.pickFile{display:flex;flex-direction:column;align-items:center;gap:8px}
-.pickFile picture{display:grid;place-items:center;width:24px;height:24px}
-.dropzone b .dropHint{font-weight:500;color:var(--color-text-primary)}
-.dropzone b{font-size:15px;font-weight:500;line-height:1.3;letter-spacing:-.005em}.dropzone b span{font-weight:700;color:var(--color-brand)}
-.dropzone small{font-size:12px;line-height:1.3;letter-spacing:-.005em;color:var(--color-text-tertiary)}
-.list,.folder{display:grid;gap:8px}
-.list h3,.folder>span{margin:0;font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.005em}.list h3 span{margin-left:4px;color:var(--color-brand)}
-.list ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.list li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;min-height:67px;padding:12px 16px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-bg-surface)}
-.list li:hover,.list li:focus-within{background:var(--pin-neutral-50)}
-.file{flex:1;min-width:0;display:grid;gap:6px;margin-right:8px;line-height:1.3;letter-spacing:-.005em}
-.file b,.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.file b{font-size:15px;font-weight:600}.file span{font-size:12px;color:var(--color-text-secondary)}
-.list li[data-phase=done] .file span{color:var(--color-success-text)}.list li[data-phase=failed] .file span{color:var(--color-error)}
-/* 오른쪽 동작은 줄에 마우스를 올리거나 키보드 초점이 들어올 때 나타난다. 완료 표시(체크)는 그때 빼기(X)로 바뀐다. */
-.retry,.remove{opacity:0}
-.retry{padding:0;border:0;background:none;color:var(--color-brand);font-size:12px;line-height:1.3;text-decoration:underline}
-.remove{position:relative;flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--color-bg-subtle);color:var(--color-text-secondary)}
-.remove::after{content:"";position:absolute;inset:-10px}
-.remove svg{width:14px;height:14px}.remove .check{display:none;width:16px;height:16px}
-.list li[data-phase=done] .remove{opacity:1;background:var(--color-success-bg);color:var(--color-success-text)}
-.list li[data-phase=done] .remove .check{display:block}.list li[data-phase=done] .remove .cross{display:none}
-.list li:hover .retry,.list li:focus-within .retry{opacity:1}
-.list li:hover .remove,.list li:focus-within .remove{opacity:1;background:var(--color-bg-subtle);color:var(--color-text-secondary)}
-.list li:hover .remove .check,.list li:focus-within .remove .check{display:none}.list li:hover .remove .cross,.list li:focus-within .remove .cross{display:block}
-@media(hover:none){.retry,.list li .remove{opacity:1}.list li[data-phase=done] .remove{background:var(--color-bg-subtle);color:var(--color-text-secondary)}.list li[data-phase=done] .remove .check{display:none}.list li[data-phase=done] .remove .cross{display:block}}
-.list progress{display:block;flex-basis:100%;width:100%;height:6px;border:0;border-radius:3px;overflow:hidden;background:var(--color-bg-subtle);accent-color:var(--color-brand)}
-.list progress::-webkit-progress-bar{border-radius:3px;background:var(--color-bg-subtle)}
-.list progress::-webkit-progress-value{border-radius:3px;background:var(--color-brand)}
-.list progress::-moz-progress-bar{border-radius:3px;background:var(--color-brand)}
-.list progress:indeterminate{background:linear-gradient(90deg,var(--color-bg-subtle) 25%,var(--color-brand) 50%,var(--color-bg-subtle) 75%);background-size:200% 100%;animation:conversion-progress 1.5s linear infinite}
-.list progress:indeterminate::-webkit-progress-bar{background:transparent}
-@keyframes conversion-progress{to{background-position:-200% 0}}
-.trigger{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 12px;border:1px solid var(--color-border-strong);border-radius:12px;background:var(--color-bg-surface);color:var(--color-text-primary);text-align:left}
-.trigger span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:500;line-height:1.3;letter-spacing:-.005em}
-.trigger svg{flex:none;width:16px;height:16px;color:var(--color-text-secondary)}
-.footer{display:flex;gap:8px}
-.footer button{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1;min-width:60px;height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--color-bg-subtle);color:var(--color-text-primary);font-size:14px;font-weight:600;line-height:1.3;letter-spacing:-.005em}
-.footer .submit{background:var(--color-brand);color:var(--color-text-inverse)}.footer .submit:hover{background:var(--color-brand-hover)}.footer .submit:disabled{opacity:.6;cursor:wait}
-/* 아래 끝을 폴더 버튼의 아래 끝(대화상자 아래에서 92px = 16 + 44 + 32)에 맞춘다. 대화상자가 낮으면 목록 높이가 줄어든다. */
-.selector{position:absolute;left:24px;right:24px;bottom:92px;z-index:1;display:flex;flex-direction:column;height:min(380px,calc(100% - 100px));padding-top:16px;border:1px solid var(--color-border-strong);border-radius:12px;overflow:hidden;background:var(--color-bg-surface);box-shadow:0 10px 28px rgb(13 26 64 / 16%)}
-.selector:focus{outline:0}
-.search{display:flex;align-items:center;gap:8px;flex:none;height:44px;margin:0 12px;padding:0 12px;border:1px solid var(--color-border-strong);border-radius:12px}
-.search svg{flex:none;width:20px;height:20px;color:var(--color-text-secondary)}
-.search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--color-text-primary);font:inherit;font-size:14px;line-height:1.3;letter-spacing:-.005em}
-.search:focus-within{border-color:var(--color-brand)}.search input:focus-visible{outline:0}
-.search button{display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:50%;background:none}
-.selector ul{flex:1;min-height:0;margin:12px 0 0;padding:0 12px;overflow-y:auto;list-style:none}
-.selector li button,.empty{display:block;width:100%;height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:500;line-height:44px;letter-spacing:-.005em;text-align:left}
-.selector li button:hover{background:var(--color-bg-subtle)}.selector li button[aria-selected=true]{background:var(--color-brand-subtle);color:var(--color-brand)}
-.empty{color:var(--color-text-tertiary)}
-.newFolder{display:flex;align-items:center;gap:10px;flex:none;padding:16px 20px;border:0;background:var(--color-bg-surface);box-shadow:0 -2px 5px rgb(0 0 0 / 10%);color:var(--color-text-primary);font-size:14px;font-weight:600;line-height:1.3;letter-spacing:-.005em}
-.newFolder span{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--color-brand-subtle);color:var(--color-brand)}.newFolder svg{width:20px;height:20px}
-.folderGlyph,.touchReady{display:none}
-@media(hover:none){
-  .touchReady{order:1;display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--color-success-bg)}
-  .list li:hover{background:var(--color-bg-surface)}
+.root[open] { overflow: hidden; }
+.root > header img, .dropzone img { width: auto; height: auto; }
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
+.body > * { flex: none; }
+.dropzone, .pickFile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.dropzone {
+  justify-content: center;
+  width: 100%;
+  min-height: 142px;
+  padding: 31px 0;
+  border: 1.5px dashed var(--control-border);
+  border-radius: var(--control-radius-lg);
+  background: var(--control-brand-soft);
+  color: var(--control-text-primary);
+  font-size: 15px;
+  line-height: var(--control-line-height);
+  letter-spacing: -.005em;
+}
+.pickFile picture { display: grid; place-items: center; width: 24px; height: 24px; }
+.dropHint { font-weight: 500; }
+.pickFile b { color: var(--control-brand-hover); }
+.dropzone small { font-size: var(--control-caption); color: var(--control-text-secondary); }
+
+.list, .folder, .list ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  line-height: var(--control-line-height);
+  letter-spacing: -.005em;
+}
+.list h3, .folder > span { margin: 0; font-size: 16px; font-weight: 600; }
+.list h3 span { margin-left: 4px; color: var(--control-brand-hover); }
+.list ul { margin: 0; padding: 0; list-style: none; }
+.row {
+  --upload-success-soft: #d6fae9;
+  --upload-hover: #fafcff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-height: 67px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--control-radius-md);
+  background: var(--control-surface);
+}
+.row:is(:hover, :focus-within) { background: var(--upload-hover); }
+.file { display: grid; flex: 1; min-width: 0; gap: 6px; margin-right: 8px; }
+.file b, .file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file b { font-size: 15px; font-weight: 600; color: var(--control-text-primary); }
+.file span { font-size: var(--control-caption); color: var(--control-text-secondary); }
+.row[data-phase="done"] .file span { color: var(--color-success-text); }
+.row[data-phase="failed"] .file span { color: var(--color-error-hover); }
+
+.row .remove, .row .retry {
+  --side: 24px;
+  --glyph: 14px;
+  opacity: 0;
+  background: var(--control-subtle-hover);
+}
+.row .retry {
+  width: auto;
+  min-width: var(--control-target);
+  background: transparent;
+  color: var(--control-brand-hover);
+  font-size: var(--control-caption);
+  text-decoration: underline;
+}
+.retry img, .touchReady, .remove .check { display: none; }
+.row:is(:hover, :focus-within) button { opacity: 1; }
+
+@media (hover: hover) {
+  .row[data-phase="done"]:not(:hover, :focus-within) .remove {
+    --glyph: 16px;
+    opacity: 1;
+    background: var(--upload-success-soft);
+  }
+  .row[data-phase="done"]:not(:hover, :focus-within) .check { display: block; }
+  .row[data-phase="done"]:not(:hover, :focus-within) .cross { display: none; }
 }
 
-@media(max-width:600px){
-  .root{
-    width:min(350px,calc(100 * var(--vw) - 32px));
-    overflow:visible;
+@media (hover: none), (max-width: 600px) {
+  .row { column-gap: 20px; }
+  .file { margin-right: 0; }
+  .row .retry { width: 24px; min-width: 0; background: var(--control-subtle-hover); }
+  .retry img { display: block; }
+  .retry span { display: none; }
+}
+@media (hover: none) {
+  .row .remove, .row .retry { opacity: 1; }
+  .touchReady {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--upload-success-soft);
   }
-  .root + .notice{width:min(300px,calc(100 * var(--vw) - 32px))}
-  .dropzone{flex-direction:row;gap:10px;padding:16px 0;border-radius:12px}
-  .pickFile{flex-direction:row;gap:6px}
-  .pickFile picture{width:16px;height:16px}
-  .pickFile picture img{width:14px;height:14px}
-  .dropzone .dropHint{display:none}
-  .selector{
-    height:min(380px,calc((100 * var(--dvh) + 100%) / 2 - 108px));
-  }
-  .selector li button{display:flex;align-items:center;gap:10px}
-  .selector li button[aria-selected=true]{color:var(--color-text-primary);background:transparent}
-  .selector li button:hover,.selector li button:focus-visible{background:var(--color-brand-subtle)}
-  .selector li button span:last-child{overflow:hidden;text-overflow:ellipsis}
-  .folderGlyph{display:block;flex:none;width:16px;height:16px;background:var(--folder);mask:url(/assets/design/upload/folder.svg) center/contain no-repeat}
-  .search:focus-within{outline:1px solid var(--color-brand);outline-offset:-2px}
-  .search button{position:relative}
-  .search button::after{content:"";position:absolute;inset:-12px}
 }
 
-@media(prefers-reduced-motion:reduce){.list progress:indeterminate{animation:none}}
+.row progress {
+  display: block;
+  flex-basis: 100%;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--control-subtle);
+  accent-color: var(--color-brand);
+}
+.row progress::-webkit-progress-bar { background: var(--control-subtle); }
+.row progress::-webkit-progress-value { border-radius: 3px; background: var(--color-brand); }
+.row progress::-moz-progress-bar { border-radius: 3px; background: var(--color-brand); }
+.row progress:indeterminate {
+  background: linear-gradient(90deg, var(--control-subtle) 25%, var(--color-brand) 50%, var(--control-subtle) 75%);
+  background-size: 200% 100%;
+}
+.row progress:indeterminate::-webkit-progress-bar { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .row progress:indeterminate { animation: conversion-progress 1.5s linear infinite; }
+}
+@keyframes conversion-progress { to { background-position: -200% 0; } }
+
+@media (max-width: 600px) {
+  .root[open] { width: min(350px, calc(100 * var(--vw) - 32px)); overflow: visible; }
+  .root + .notice { width: min(300px, calc(100 * var(--vw) - 32px)); }
+  .dropzone { flex-direction: row; flex-wrap: wrap; gap: 10px; min-height: 54px; padding: 15px 0; }
+  .pickFile { flex-direction: row; gap: 6px; }
+  .pickFile picture { width: 16px; height: 16px; }
+  .dropHint { display: none; }
+}

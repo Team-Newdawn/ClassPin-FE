@@ -6,6 +6,8 @@ import { clusterPins } from "@/app/_model/lecture/pin-clusters";
 import { BUBBLE_GAP, placeBubbles } from "@/app/_model/presentation/presentation-rotation";
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { questionMarkerEmoji, type Question, type Slide } from "@/app/_model/core/types";
+import { ShortQuestionRow } from "@/app/component/question/short-question-row";
+import { PinMarker } from "@/app/component/indicator/pin-marker";
 import { PdfPage } from "./pdf-page";
 import { PdfPageImage } from "./pdf-page-image";
 import styles from "./slide-canvas.module.css";
@@ -20,23 +22,15 @@ const DRAWN_PIN = { left: .21, top: .17, right: .82, bottom: .8 };
  * 이 둘을 빼야 말풍선이 눈에 보이는 PIN 모양에 붙는다. 영역·경로 질문은 버튼 전체가 보이는 모양이다.
  */
 function drawnPinBounds(pin: HTMLElement, left: number, top: number) {
-  let x = left, y = top, width = pin.offsetWidth, height = pin.offsetHeight;
-  // 강의 관리 플레이어는 그림 대신 점(.question-pin-dot)을 그린다. 점은 상자 전체가 보이는 모양이다.
-  const dot = pin.querySelector<HTMLElement>(":scope > .question-pin-dot");
-  if (dot?.offsetWidth) return { left: x + dot.offsetLeft, right: x + dot.offsetLeft + dot.offsetWidth, top: y + dot.offsetTop, bottom: y + dot.offsetTop + dot.offsetHeight };
-  const icon = pin.querySelector<HTMLElement>(":scope > .question-pin-icon");
-  const clusterSize = pin.classList.contains("pin-cluster-button") ? parseFloat(getComputedStyle(pin).backgroundSize) : NaN;
-  if (icon) {
-    x += icon.offsetLeft; y += icon.offsetTop; width = icon.offsetWidth; height = icon.offsetHeight;
-  } else if (clusterSize > 0) {
-    x += (width - clusterSize) / 2; y += (height - clusterSize) / 2; width = height = clusterSize;
-  } else {
-    return { left: x, right: x + width, top: y, bottom: y + height };
-  }
+  // 점과 숫자 묶음은 그림자의 바깥 여백을 제외한 상자를, 꼬리 핀은 SVG 내부의 실제 그림을 기준으로 한다.
+  const marker = pin.querySelector<HTMLElement>(":scope > .question-pin-dot, :scope > .question-pin-icon");
+  const x = left + (marker?.offsetLeft ?? 0), y = top + (marker?.offsetTop ?? 0);
+  const { offsetWidth: width, offsetHeight: height } = marker ?? pin;
+  if (!marker?.classList.contains("question-pin-icon")) return { left: x, right: x + width, top: y, bottom: y + height };
   return { left: x + width * DRAWN_PIN.left, right: x + width * DRAWN_PIN.right, top: y + height * DRAWN_PIN.top, bottom: y + height * DRAWN_PIN.bottom };
 }
 
-export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], visibleQuestionIds, selectedId, liveQuestionId, livePinEffect, onSelectPin, onSelectCluster, expandedIds, highlightedId, dimmed = false, onCanvasClick, showQuestionLabels = false, showPins = true, compact = false, focusedBubbleMeta, children }: {
+export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], visibleQuestionIds, selectedId, liveQuestionId, livePinEffect, onSelectPin, onSelectCluster, expandedIds, highlightedId, dimmed = false, onCanvasClick, showQuestionLabels = false, showPins = true, compact = false, mobilePins = false, focusedBubbleMeta, children }: {
   slide: Slide;
   questions?: Question[];
   visibleQuestionIds?: readonly string[];
@@ -53,6 +47,7 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
   showQuestionLabels?: boolean;
   showPins?: boolean;
   compact?: boolean;
+  mobilePins?: boolean;
   /** 강의 관리 플레이어: 고른 질문(selectedId) 말풍선 본문 위에 넣을 줄(슬라이드·시간·공감·작성자). */
   focusedBubbleMeta?: (question: Question) => ReactNode;
   children?: ReactNode;
@@ -79,6 +74,8 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
   }, [questions, visibleQuestionIds]);
   const clusters = useMemo(() => clusterPins(visiblePins.filter((q) => q.anchorKind !== "box" && q.anchorKind !== "path" && !(livePinEffect && (q.id === liveQuestionId || arrivedPins.ids.includes(q.id)))), size.width, size.height).filter((group) => group.length > 1), [visiblePins, size.width, size.height, arrivedPins.ids, livePinEffect, liveQuestionId]);
   const clusteredIds = useMemo(() => new Set(clusters.flatMap((group) => group.map((q) => q.id))), [clusters]);
+  const pinDevice = mobilePins || size.width <= 600 ? "mo" : "pc";
+  const otherState = dimmed || ((selectedId || expandedIds?.length) && visiblePins.some((pin) => pin.id === selectedId || expandedIds?.includes(pin.id))) ? "muted" : "default";
   // 목록에서 고른 질문이 묶음 안에 있으면(팝오버로 연 묶음은 제외) 묶음에서 꺼내 낱개 PIN과 말풍선으로 그린다.
   const focusedPinId = onSelectCluster && !expandedIds && highlightedId === selectedId ? selectedId : null;
   // 말풍선 실제 크기를 재서 PIN 주변의 겹치지 않는 자리로 옮긴다. 모든 말풍선을 표시한다.
@@ -98,9 +95,11 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
     const bubbles = [...root.querySelectorAll<HTMLElement>("[data-bubble-for]")];
     const activeKey = [liveQuestionId, selectedId, livePinEffect ? arrivedPins.ids.at(-1) : null].map((id) => id && bubbles.find((bubble) => bubble.dataset.bubbleFor!.split(" ").includes(id))?.dataset.bubbleFor).find(Boolean) ?? null;
     // 본문 전체를 측정하고, 빈자리가 부족할 때만 글자와 여백을 함께 줄인다.
-    const variants = [...new Set([Math.min(280, origin.width * .45), ...BUBBLE_WIDTHS.filter((width) => width < origin.width - 8), Math.max(1, origin.width - 8)])];
+    const preferredWidth = pinDevice === "mo" ? 140 : 300;
+    const variants = [...new Set([Math.min(preferredWidth, origin.width * .45), ...BUBBLE_WIDTHS.filter((width) => width < origin.width - 8), Math.max(1, origin.width - 8)])];
     const apply = (bubble: HTMLElement, scale: number, width: number) => {
       bubble.style.setProperty("--bubble-scale", String(scale));
+      bubble.style.width = pinDevice === "mo" ? "max-content" : `${width * scale}px`;
       bubble.style.maxWidth = `${width * scale}px`;
     };
     const pinsById = new Map(pins.map((pin) => [pin.id, pin]));
@@ -136,7 +135,7 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
       element.style.setProperty("--bubble-y", `${placement.y}px`);
       element.style.transformOrigin = `${-placement.x}px ${-placement.y}px`;
     }
-  }, [arrivedPins.ids, clusters, compact, dimmed, expandedIds, highlightedId, liveQuestionId, livePinEffect, selectedId, showPins, showQuestionLabels, size, t, visiblePins]);
+  }, [arrivedPins.ids, clusters, compact, dimmed, expandedIds, highlightedId, liveQuestionId, livePinEffect, pinDevice, selectedId, showPins, showQuestionLabels, size, t, visiblePins]);
   const click = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!onCanvasClick) return;
     const box = event.currentTarget.getBoundingClientRect();
@@ -197,24 +196,27 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
               </button>
             ) : (
               <button className={`question-pin ${isSelected ? "selected focused" : ""} ${isLive ? "live" : ""}`} style={{ left: `${position.x! * 100}%`, top: `${position.y! * 100}%` }} data-bubble-anchor={q.id} onClick={() => onSelectPin?.(q.id)} aria-label={t("question.pinAria", { text: q.text })}>
-                <img className="question-pin-icon" src={isSelected ? "/assets/design/pin_selected.svg?v=3f409ad0" : "/assets/design/pin_notselected.svg?v=d7d07244"} alt="" aria-hidden="true" draggable={false} />
-                <span className={`question-pin-marker ${markerEmoji ? "emoji" : ""}`} aria-hidden="true">{markerEmoji}</span>
-                <span className="question-pin-dot" aria-hidden="true" />
+                {onSelectCluster ? (
+                  <PinMarker device={pinDevice} state={isSelected ? "selected" : otherState} />
+                ) : <>
+                  <img className="question-pin-icon" src={isSelected ? "/assets/design/pin_selected.svg?v=3f409ad0" : "/assets/design/pin_notselected.svg?v=d7d07244"} alt="" aria-hidden="true" draggable={false} />
+                  <span className={`question-pin-marker ${markerEmoji ? "emoji" : ""}`} aria-hidden="true">{markerEmoji}</span>
+                </>}
               </button>
             )}
             {(showQuestionLabels || (onSelectCluster && dimmed && selectedId === q.id) || (isLive && livePinEffect)) && (
-              <button
+              <ShortQuestionRow compact={pinDevice === "mo"}
                 className={`question-tag question-bubble ${isBox || isPath ? "region-tag" : ""} ${q.reactionCount >= 5 ? "empathy-fire" : ""} ${isLive ? "live" : ""} ${selectedId === q.id ? "focused" : ""}`}
                 style={{ left: `${position.x! * 100}%`, top: `${position.y! * 100}%` }}
                 data-bubble-for={q.id}
                 onClick={() => onSelectPin?.(q.id)}
                 aria-label={t("question.pinAria", { text: q.text })}
               >
-                {q.reactionCount >= 5 && <span className="question-fire-effect" aria-hidden="true">🔥🔥🔥</span>}
+                {livePinEffect && q.reactionCount >= 5 && <span className="question-fire-effect" aria-hidden="true">🔥🔥🔥</span>}
                 {selectedId === q.id && focusedBubbleMeta?.(q)}
                 <span className="question-bubble-body">{q.text}</span>
                 {q.reactionCount > 0 && <span className="question-empathy-count" aria-label={t("question.empathyCount", { count: q.reactionCount })}>👍 {q.reactionCount}</span>}
-              </button>
+              </ShortQuestionRow>
             )}
           </Fragment>
         );
@@ -233,14 +235,19 @@ export const SlideCanvas = memo(function SlideCanvas({ slide, questions = [], vi
             // 각 PIN을 묶음 중심에서 자기 실제 좌표로 이동시킨다(확대·재배치 없음).
             const spots = ordered.map((pin) => [(pin.x! - x) * size.width, (pin.y! - y) * size.height]);
             return <div key={ids.join("|")} className={`pin-cluster-expanded ${focusedPinId ? "" : "focused"}`} style={style}>
-              {ordered.map((pin, index) => pin.id !== focusedPinId && <button key={pin.id} type="button" className={`pin-cluster-spot ${pin.id === highlightedId ? "highlighted" : ""}`} style={{ "--spot-x": `${spots[index][0]}px`, "--spot-y": `${spots[index][1]}px`, animationDelay: `${index * 35}ms` } as React.CSSProperties} onClick={() => onSelectPin?.(pin.id)} aria-label={`${index + 1}. ${t("question.pinAria", { text: pin.text })}`}><span aria-hidden="true">{index + 1}</span></button>)}
+              {ordered.map((pin, index) => pin.id !== focusedPinId && <button key={pin.id} type="button" className={`pin-cluster-spot ${pin.id === highlightedId ? "highlighted" : ""}`} style={{ "--spot-x": `${spots[index][0]}px`, "--spot-y": `${spots[index][1]}px`, animationDelay: `${index * 35}ms` } as React.CSSProperties} onClick={() => onSelectPin?.(pin.id)} aria-label={`${index + 1}. ${t("question.pinAria", { text: pin.text })}`}>
+                <PinMarker device={pinDevice} state={pin.id === highlightedId ? "selected" : highlightedId ? "muted" : "default"} />
+                <span aria-hidden="true" className={styles.spotNumber}>{index + 1}</span>
+              </button>)}
             </div>;
           }
           return <Fragment key={ids.join("|")}>
-            <button type="button" className={`pin-cluster-button ${isLive ? "live" : ""} ${selected ? "selected focused" : ""}`} style={style} data-cluster-ids={ids.join(" ")} data-bubble-anchor={ids.join(" ")} onClick={() => onSelectCluster(ids)} aria-label={t("question.clusterCount", { count: group.length })}><span aria-hidden="true">{group.length}</span></button>
-            {showQuestionLabels && <button type="button" className={`question-tag question-bubble cluster-tag ${isLive ? "live" : ""} ${selected ? "focused" : ""}`} style={style} data-bubble-for={ids.join(" ")} onClick={() => onSelectCluster(ids)} aria-label={t("question.clusterCount", { count: group.length })}>
+            <button type="button" className={`pin-cluster-button ${isLive ? "live" : ""} ${selected ? "selected focused" : ""}`} style={style} data-cluster-ids={ids.join(" ")} data-bubble-anchor={ids.join(" ")} onClick={() => onSelectCluster(ids)} aria-label={t("question.clusterCount", { count: group.length })}>
+              <PinMarker device={pinDevice} state={selected ? "selected" : otherState} count={group.length} />
+            </button>
+            {showQuestionLabels && <ShortQuestionRow compact={pinDevice === "mo"} className={`question-tag question-bubble cluster-tag ${isLive ? "live" : ""} ${selected ? "focused" : ""}`} style={style} data-bubble-for={ids.join(" ")} onClick={() => onSelectCluster(ids)} aria-label={t("question.clusterCount", { count: group.length })}>
               <span className="question-bubble-body">{ordered[0].text}</span><span className="question-tag-more">{t("question.clusterMore", { count: group.length - 1 })}</span>
-            </button>}
+            </ShortQuestionRow>}
           </Fragment>;
         }
         return <details key={group.map((pin) => pin.id).sort().join("|")} className={`pin-cluster ${selected ? "selected" : ""}`} style={style}>

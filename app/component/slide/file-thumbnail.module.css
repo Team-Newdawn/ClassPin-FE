@@ -1,0 +1,8 @@
+:where(.thumbnail) {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--control-radius-sm);
+  background: var(--control-surface);
+}
+.thumbnail > :global(.slide-canvas) { height: 100%; }

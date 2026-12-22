@@ -16,8 +16,14 @@ export function useToast() {
 }
 
 /** Bottom-center confirmation (Figma 329:66623). The live region stays mounted so screen readers announce each message. */
-export function Toast({ message }: { message: string | null }) {
-  return <div className={styles.region} role="status" aria-live="polite">
-    {message && <p className={styles.toast}><Image src="/assets/design/dashboard/toast-check.svg" alt="" width={24} height={24} />{message}</p>}
+export function Toast({ message, className }: { message: string | null; className?: string }) {
+  return <div className={`${styles.wrapper} ${className ?? styles.region}`} role="status" aria-live="polite">
+    {message && <p className={styles.toast}>
+      <picture>
+        <source media="(max-width: 760px)" srcSet="/assets/design/dashboard/toast-check-mobile.svg" width={18} height={18} />
+        <Image src="/assets/design/dashboard/toast-check.svg" alt="" width={24} height={24} />
+      </picture>
+      {message}
+    </p>}
   </div>;
 }

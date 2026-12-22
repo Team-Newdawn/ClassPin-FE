@@ -1,0 +1,87 @@
+.tag, .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: var(--control-radius-full);
+  background: var(--control-subtle);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: var(--control-line-height);
+  letter-spacing: -.005em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tag {
+  width: fit-content;
+  height: 20px;
+  padding-inline: 8px;
+  gap: 4px;
+  color: var(--control-text-primary);
+}
+.tag[data-size="medium"] { height: 28px; padding-inline: 12px; font-size: 13px; }
+.tag[data-tone="blue"] {
+  --selected-border: var(--control-brand);
+  background: var(--control-brand-soft);
+  color: var(--control-brand-hover);
+}
+.tag[data-tone="success"] {
+  --selected-border: var(--control-success);
+  background: #d6fae9;
+  color: var(--color-success-text);
+}
+.tag[data-tone="warning"] {
+  --selected-border: #fcdda6;
+  background: var(--color-warning-bg);
+  color: #935500;
+}
+.tag[data-tone="danger"], .badge[data-tone="danger"] {
+  --selected-border: var(--control-danger);
+  background: var(--color-error-bg);
+  color: var(--color-error-hover);
+}
+.tag:hover { box-shadow: inset 0 0 0 1px var(--control-border-strong); }
+.tag[data-selected] { box-shadow: inset 0 0 0 1px var(--selected-border, var(--control-border-strong)); }
+.tag[aria-disabled="true"] {
+  background: var(--control-subtle);
+  color: var(--control-text-disabled);
+  box-shadow: none;
+}
+.tag[data-dot]::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--selected-border, var(--control-text-disabled));
+  border-radius: 50%;
+}
+.tag[aria-disabled="true"]::before { background: currentColor; }
+.remove {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.remove::after {
+  content: "";
+  position: absolute;
+  width: var(--control-target);
+  height: var(--control-target);
+}
+.remove:focus-visible { outline: 2px solid var(--control-brand); outline-offset: 2px; }
+.remove:disabled { cursor: default; opacity: .5; }
+
+.badge {
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 4px;
+  color: var(--control-text-secondary);
+}
+.badge[data-size="medium"] { min-width: 24px; height: 24px; font-size: 12px; }
+.badge[data-tone="blue"], .badge[data-tone="lightBlue"] { background: var(--control-brand-muted); color: var(--control-brand-hover); }
+.badge[data-tone="blue"][data-size="small"] { background: var(--control-blue-button); color: var(--control-surface); }

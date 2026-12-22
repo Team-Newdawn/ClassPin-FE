@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClass } from "@/app/component/control/button";
 import { Suspense } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/app/_controller/provider/language-context";
@@ -19,7 +20,7 @@ function CallbackContent() {
     return (
       <LoadingScreen>
         <p className="login-error" role="alert">{failed}</p>
-        <Link className="btn primary" href="/login">{t("login.retry")}</Link>
+        <Link className={buttonClass()} href="/login">{t("login.retry")}</Link>
       </LoadingScreen>
     );
   }

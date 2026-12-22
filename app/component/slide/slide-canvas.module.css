@@ -13,7 +13,6 @@
 .root :global(.question-pin-icon){position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .root :global(.question-pin-marker){position:absolute;left:50%;top:43.5%;transform:translate(-50%,-50%);font-size:calc(12 * var(--pin-unit));font-weight:700;line-height:1;pointer-events:none}
 .root :global(.question-pin-marker.emoji){font-size:calc(15 * var(--pin-unit))}
-.root :global(.question-pin-dot){display:none}
 .root :global(.question-region){position:absolute;z-index:5;padding:0;border:2px solid var(--color-brand);border-radius:8px;background:rgba(52,120,246,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
 .root :global(.question-region:hover){background:rgba(52,120,246,.18)}
 .root :global(.question-region.selected){z-index:8;border-color:var(--pin-blue-700);box-shadow:0 0 0 3px rgba(52,120,246,.2),inset 0 0 0 1px rgba(255,255,255,.7)}
@@ -24,9 +23,16 @@
 .root :global(.question-path.selected) polyline{stroke:var(--pin-blue-700);stroke-width:7px}
 .root :global(.question-path-marker){position:absolute;z-index:7;transform:translate(-50%,-50%);width:28px;height:28px;padding:0;border:2px solid var(--color-bg-surface);border-radius:50% 50% 50% 4px;background:var(--color-brand);color:var(--color-bg-surface);font-size:11px;font-weight:700;box-shadow:var(--shadow-sm)}
 .root :global(.question-path-marker.selected){background:var(--pin-blue-700);box-shadow:0 0 0 3px rgba(52,120,246,.24),var(--shadow-sm)}
-.root :global(.question-tag){position:absolute;z-index:6;transform:translate(36px,calc(-50% - 17px));border:0;white-space:nowrap;box-shadow:var(--shadow-sm)}
-.root :global(.question-pin.selected + .question-tag:not(.answered):not(.question-bubble)){transform:translate(30px,calc(-50% - 17px))}
-.root :global(.question-tag:hover){filter:brightness(.97);box-shadow:var(--shadow-md)}
+.root :global(.question-bubble) {
+  position: absolute;
+  z-index: 6;
+  transform: translate(18px, -50%);
+}
+.root :global(.question-bubble[data-compact])::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
 :global(.class-presentation-canvas) .root :global(.question-region.live){z-index:9;border-color:var(--color-error);background:var(--color-error-bg);box-shadow:0 0 0 5px var(--color-error);animation:live-region-pop 1s cubic-bezier(.2,.8,.2,1)}
 :global(.class-presentation-canvas) .root :global(.question-region.live)>span,:global(.class-presentation-canvas) .root :global(.question-path-marker.live){z-index:9;background:var(--color-error);box-shadow:0 0 0 2px var(--color-bg-surface),0 0 0 5px var(--color-error);animation:live-marker-pop 1s cubic-bezier(.2,.8,.2,1)}
 :global(.class-presentation-canvas) .root :global(.question-path.live) polyline{stroke:var(--color-error);filter:drop-shadow(0 0 5px var(--color-error));animation:live-region-pop 1s cubic-bezier(.2,.8,.2,1)}
@@ -46,9 +52,9 @@
 .root :global(.question-pin-marker){top:50%;left:50%;transform:translate(-50%,-50%)}
 .root :global(.pin-cluster){position:absolute;z-index:12;transform:translate(-50%,-50%)}
 .root :global(.pin-cluster summary){position:relative}
-.root :global(.pin-cluster.selected),.root :global(.pin-cluster-button.selected),.root :global(.pin-cluster-spot.highlighted){--pin-image:url("/assets/design/pin_selected.svg?v=3f409ad0")}
-.root :global(.pin-cluster summary),.root :global(.pin-cluster-button){display:block;width:max(44px,var(--cluster-size));height:max(44px,var(--cluster-size));padding:0;list-style:none;border:0;background:var(--pin-image,url("/assets/design/pin_notselected.svg?v=d7d07244")) center / var(--cluster-size) var(--cluster-size) no-repeat;cursor:pointer}
-.root :global(.pin-cluster summary span),.root :global(.pin-cluster-button span){position:absolute;inset:0;display:grid;place-items:center;color:var(--color-text-inverse);font-size:clamp(11px,calc(var(--cluster-size) / 3),18px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px var(--color-text-primary);pointer-events:none}
+.root :global(.pin-cluster.selected){--pin-image:url("/assets/design/pin_selected.svg?v=3f409ad0")}
+.root :global(.pin-cluster summary){display:block;width:max(44px,var(--cluster-size));height:max(44px,var(--cluster-size));padding:0;list-style:none;border:0;background:var(--pin-image,url("/assets/design/pin_notselected.svg?v=d7d07244")) center / var(--cluster-size) var(--cluster-size) no-repeat;cursor:pointer}
+.root :global(.pin-cluster summary span){position:absolute;inset:0;display:grid;place-items:center;color:var(--color-text-inverse);font-size:clamp(11px,calc(var(--cluster-size) / 3),18px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px var(--color-text-primary);pointer-events:none}
 .root :global(.pin-cluster summary:hover),.root :global(.pin-cluster summary:focus-visible),.root :global(.pin-cluster-button:hover),.root :global(.pin-cluster-button:focus-visible){filter:drop-shadow(0 2px 3px rgb(10 25 77 / 30%))}
 .root :global(.pin-cluster summary::-webkit-details-marker){display:none}
 .root :global(.pin-cluster[open]){z-index:25}
@@ -64,16 +70,41 @@
 .root :global(.pin-cluster-button){position:absolute;z-index:12;transform:translate(-50%,-50%)}
 .root:global(.pin-manager) :global(.question-pin.selected)::after{content:none}
 .root:global(.pin-manager) :global(.pin-cluster-expanded){position:absolute;z-index:12;width:calc(116 * var(--pin-unit));height:calc(116 * var(--pin-unit));transform:translate(-50%,-50%);border-radius:50%;background:rgb(15 98 254 / 16%);animation:pin-cluster-fade 260ms cubic-bezier(.2,.8,.2,1) both}
-.root:global(.pin-manager) :global(.pin-cluster-spot){position:absolute;left:calc(50% + var(--spot-x));top:calc(50% + var(--spot-y));width:var(--pin-hit-size);height:var(--pin-hit-size);margin:calc(var(--pin-hit-size) / -2 - var(--pin-tip-y)) 0 0 calc(var(--pin-hit-size) / -2 + var(--pin-tip-x));transform-origin:var(--pin-tip-origin);padding:0;border:0;background:var(--pin-image,url("/assets/design/pin_notselected.svg?v=d7d07244")) center / var(--pin-size) var(--pin-size) no-repeat;animation:pin-spot-pop 360ms cubic-bezier(.2,.8,.2,1) both}.root:global(.pin-manager) :global(.pin-cluster-spot) span{position:absolute;right:0;top:0;display:grid;place-items:center;width:16px;height:16px;border:1px solid var(--color-brand);border-radius:50%;background:var(--color-bg-surface);color:var(--color-brand);font-size:10px;font-weight:700}.root:global(.pin-manager) :global(.pin-cluster-spot){scale:1;transition:scale 240ms cubic-bezier(.2,.8,.2,1),filter 160ms}.root:global(.pin-manager) :global(.pin-cluster-spot.highlighted){z-index:2;scale:1.7;filter:drop-shadow(0 0 4px rgb(15 98 254 / 60%))}.root:global(.pin-manager) :global(.pin-cluster-spot.highlighted) span{background:var(--color-brand);color:var(--color-bg-surface)}.root:global(.pin-manager) :global(.pin-cluster-spot:hover),.root:global(.pin-manager) :global(.pin-cluster-spot:focus-visible){filter:drop-shadow(0 2px 3px rgb(10 25 77 / 30%))}
-.root :global(.question-bubble){display:flex;align-items:center;gap:calc(6px * var(--bubble-scale,1));max-width:min(280px,45%);padding:calc(5px * var(--bubble-scale,1)) calc(9px * var(--bubble-scale,1));border:calc(1px * var(--bubble-scale,1)) solid rgb(166 208 255 / 58%);border-radius:calc(17px * var(--bubble-scale,1));background:rgb(234 245 255 / 77%);color:var(--color-text-primary);font-size:calc(13px * var(--bubble-scale,1));font-weight:700;line-height:1.4;letter-spacing:-.01em;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;transform:translate(18px,-50%);box-shadow:none;transition:filter 160ms}.root :global(.question-bubble:hover),.root :global(.question-bubble:focus-visible){box-shadow:none;filter:drop-shadow(0 6px 16px rgb(5 15 46 / 25%))}
+.root:global(.pin-manager) :global(.pin-cluster-spot) {
+  position: absolute;
+  left: calc(50% + var(--spot-x));
+  top: calc(50% + var(--spot-y));
+  width: var(--pin-hit-size);
+  height: var(--pin-hit-size);
+  margin: calc(var(--pin-hit-size) / -2);
+  padding: 0;
+  border: 0;
+  background: none;
+  animation: pin-spot-pop 360ms cubic-bezier(.2,.8,.2,1) both;
+  transition: filter 160ms;
+}
+.root :global(.pin-cluster-spot) .spotNumber {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--control-brand);
+  border-radius: 50%;
+  background: var(--control-surface);
+  color: var(--control-brand-hover);
+  font-size: 10px;
+  font-weight: 700;
+}
+.root :global(.pin-cluster-spot.highlighted) { z-index: 2; }
+.root :global(.pin-cluster-spot.highlighted) .spotNumber { background: var(--control-blue-button); color: var(--control-surface); }
+.root :global(.pin-cluster-spot:hover), .root :global(.pin-cluster-spot:focus-visible) { filter: drop-shadow(0 2px 3px rgb(10 25 77 / 30%)); }
 .root :global(.question-bubble-body){min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .root:global(.pin-manager) :global(.question-empathy-count){display:none}
-.root:global(.pin-manager) :global(.question-tag-chip){flex:none;padding:0 5px;border-radius:4px;background:var(--color-brand);color:var(--color-text-inverse);font-size:11px}
-.root:global(.pin-manager) :global(.question-tag-more){flex:none;font-size:calc(12px * var(--bubble-scale,1));font-weight:500;color:var(--color-text-secondary)}
+.root :global(.question-tag-more) { flex: none; color: var(--control-text-secondary); }
 .root:global(.pin-manager.focus-dim) :global(.question-bubble:not(.focused)){opacity:.55}
-.root :global(.question-bubble.focused),.root :global(.question-bubble.live){background:rgb(183 219 255 / 86%);border-color:rgb(0 114 255 / 90%)}
-.root:global(.pin-manager.focus-dim) :global(.question-bubble.focused) :global(.question-tag-more){color:var(--color-text-tertiary)}
-.root:global(.pin-manager) :global(.question-pin:hover .question-pin-icon),.root:global(.pin-manager) :global(.question-pin:focus-visible .question-pin-icon){filter:drop-shadow(0 2px 3px rgb(10 25 77 / 30%))}
 @keyframes pin-cluster-fade{from{opacity:0}}
 @keyframes pin-spot-pop{from{opacity:0;transform:scale(.5)}}
 @media(prefers-reduced-motion:reduce){.root:global(.pin-manager) :global(.pin-cluster-expanded),.root:global(.pin-manager) :global(.pin-cluster-spot){animation:none;transition:none}}
@@ -93,20 +124,20 @@
 @keyframes incoming-bubble{from{opacity:0;transform:translate(var(--bubble-x,18px),var(--bubble-y,-50%)) scale(.15)}to{opacity:1;transform:translate(var(--bubble-x,18px),var(--bubble-y,-50%)) scale(1)}}
 @keyframes incoming-bubble-fold{to{opacity:0;transform:translate(var(--bubble-x,18px),var(--bubble-y,-50%)) scale(.02)}}
 @media(prefers-reduced-motion:reduce){:global(.class-presentation-canvas) .root[data-live-effect] :global(.question-pin.live),:global(.class-presentation-canvas) .root[data-live-effect] :global(.question-bubble.live){animation:none;opacity:1}}
-/* 강의 관리 플레이어·발표 화면(pin-manager) PIN(Figma 413:2257 기본, 413:2601 선택, 413:2269 묶음): 물방울 그림 대신 점을 그리고, 저장 좌표에 점의 중심을 둔다. 선택·강조·새 질문 PIN은 큰 점이다. */
+/* 강의 관리·발표·참여자 화면에서 점 PIN의 중심을 저장 좌표에 맞춘다. */
 .root:global(.pin-manager){--pin-tip-x:0px;--pin-tip-y:0px;--pin-tip-origin:center}
-.root:global(.pin-manager) :global(.question-pin-icon),.root:global(.pin-manager) :global(.question-pin-marker){display:none}
-.root:global(.pin-manager) :global(.question-pin-dot),.root:global(.pin-manager) :global(.pin-cluster-spot)::before{content:"";display:block;position:absolute;inset:0;margin:auto;box-sizing:border-box;width:23px;height:23px;border:3.5px solid var(--color-bg-surface);border-radius:50%;background:var(--color-brand);box-shadow:0 2.5px 13px color-mix(in srgb,var(--color-brand) 30%,transparent)}
-.root:global(.pin-manager) :global(.question-pin.selected) :global(.question-pin-dot),.root:global(.pin-manager) :global(.pin-cluster-spot.highlighted)::before{width:40px;height:40px;border-width:6.25px;box-shadow:inset 0 0 0 3.75px var(--pin-blue-100),0 2.5px 12.5px color-mix(in srgb,var(--color-brand) 30%,transparent)}
-.root:global(.pin-manager) :global(.pin-cluster-spot){background:none}.root:global(.pin-manager) :global(.pin-cluster-spot.highlighted){scale:1;filter:none}
-.root:global(.pin-manager) :global(.pin-cluster-button){width:51px;height:51px;background:none}
-.root:global(.pin-manager) :global(.pin-cluster-button) span{inset:0;margin:auto;box-sizing:border-box;width:30px;height:30px;border:3.5px solid var(--color-bg-surface);border-radius:50%;background:var(--color-brand);box-shadow:0 0 14px 9.5px color-mix(in srgb,var(--color-brand) 20%,transparent);font-size:13px;letter-spacing:-.005em;text-shadow:none}
-.root:global(.pin-manager) :global(.pin-cluster-button.selected) span{box-shadow:0 0 0 3.75px var(--pin-blue-100),0 0 14px 9.5px color-mix(in srgb,var(--color-brand) 30%,transparent)}
-.root:global(.pin-manager) :global(.question-pin:focus-visible) :global(.question-pin-dot),.root:global(.pin-manager) :global(.pin-cluster-button:focus-visible) span,.root:global(.pin-manager) :global(.pin-cluster-spot:focus-visible)::before{outline:2px solid var(--color-brand);outline-offset:2px}
-.root:global(.pin-manager) :global(.pin-cluster-button:focus-visible){outline:none}
+.root:global(.pin-manager) :global(.question-pin-dot) { position: absolute; inset: 0; margin: auto; }
+.root:global(.pin-manager) :global(.pin-cluster-button) {
+  width: 51px;
+  height: 51px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.root:global(.pin-manager) :global(button:focus-visible > .question-pin-dot) { outline: 2px solid var(--control-brand); outline-offset: 2px; }
+.root:global(.pin-manager) :global(.pin-cluster-button:focus-visible) { outline: none; }
 /* pin-manager 말풍선(Figma 329:64821): 흰 카드에 두 줄까지. 고른 질문(329:66020)은 슬라이드·시간·공감·작성자 줄을 더한 파란 카드다. */
-.root:global(.pin-manager) :global(.question-bubble){align-items:flex-start;gap:calc(8px * var(--bubble-scale,1));padding:calc(16px * var(--bubble-scale,1));border:calc(1px * var(--bubble-scale,1)) solid var(--color-border);border-radius:calc(12px * var(--bubble-scale,1));background:var(--color-bg-surface);font-size:calc(14px * var(--bubble-scale,1));font-weight:500;line-height:1.3;letter-spacing:-.005em;box-shadow:var(--shadow-sm)}
 .root:global(.pin-manager) :global(.question-bubble:not(.focused)) :global(.question-bubble-body){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-.root:global(.pin-manager) :global(.question-bubble.focused),.root:global(.pin-manager) :global(.question-bubble.live){padding:calc(14px * var(--bubble-scale,1));border:calc(2px * var(--bubble-scale,1)) solid var(--color-brand);background:var(--color-brand-subtle)}
 .root:global(.pin-manager) :global(.question-bubble.focused:not(.cluster-tag)){flex-direction:column;align-items:stretch;gap:calc(12px * var(--bubble-scale,1))}
 .root:global(.pin-manager) :global(.question-bubble.focused:not(.cluster-tag))>:not(:global(.question-bubble-body)){zoom:var(--bubble-scale,1)}

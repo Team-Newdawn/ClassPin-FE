@@ -1,0 +1,96 @@
+/* Figma 243:7135. A missing size follows the viewport. */
+:where(.trigger, .native) {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.trigger, .native {
+  position: relative;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--control-target);
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius-lg);
+  background: var(--control-surface);
+  color: var(--control-text-primary);
+  font: inherit;
+  font-size: var(--control-body);
+  font-weight: 500;
+  line-height: var(--control-line-height);
+  letter-spacing: -.005em;
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color var(--control-duration), border-color var(--control-duration);
+}
+
+.trigger[data-variant="text"] {
+  height: 40px;
+  gap: var(--space-1);
+  border: 0;
+  border-radius: var(--control-radius-md);
+  background: transparent;
+  color: var(--control-text-secondary);
+}
+
+.trigger[data-size="compact"] {
+  height: 28px;
+  gap: var(--space-1);
+  font-size: var(--control-caption);
+}
+
+.trigger[data-variant="outlined"][data-size="compact"] { padding: 0 var(--space-2); }
+.trigger[data-size="mobile"] { height: 48px; font-size: 16px; }
+@media (max-width: 767px) {
+  .trigger:not([data-size]), .native { height: 48px; font-size: 16px; }
+}
+
+.trigger::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  min-height: var(--control-target);
+  transform: translateY(-50%);
+}
+
+.prefix { font-size: var(--control-caption); color: var(--control-text-secondary); }
+.label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.trigger > svg, .native > svg { flex: none; width: 16px; height: 16px; }
+.chevron { flex: none; transition: transform var(--control-duration); }
+
+.trigger:not(:disabled):hover, .native:hover { border-color: var(--control-border-strong); }
+.trigger[data-variant="text"]:not(:disabled):hover { background: var(--control-canvas); }
+
+.trigger:focus-visible, .native:focus-within { outline: 2px solid var(--control-brand); outline-offset: 2px; }
+
+.trigger:is([aria-expanded="true"], :has(+ :popover-open)):enabled {
+  border-color: var(--control-brand);
+  color: var(--control-brand-hover);
+  box-shadow: inset 0 0 0 1px var(--control-brand);
+}
+.trigger[data-variant="text"]:is([aria-expanded="true"], :has(+ :popover-open)):enabled {
+  background: var(--control-brand-soft);
+  box-shadow: none;
+}
+.trigger:is([aria-expanded="true"], :has(+ :popover-open)) .chevron { transform: rotate(180deg); }
+.trigger:disabled, .native:has(select:disabled) {
+  opacity: 1;
+  color: var(--control-text-disabled);
+  background: var(--control-subtle);
+}
+.trigger[data-variant="text"]:disabled { background: transparent; }
+
+.native select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.native select:disabled { cursor: not-allowed; }
+.native select:focus-visible { box-shadow: none; }

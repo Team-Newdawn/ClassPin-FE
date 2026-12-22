@@ -6,6 +6,9 @@ import { presentationOptions, QR_POSITION_LABELS, QR_POSITIONS, QR_SIZES, type P
 import { useLanguage } from "@/app/_controller/provider/language-context";
 import { useLectureRemote } from "@/app/_controller/live/use-lecture-remote";
 import { LoadingScreen } from "@/app/component/layout/loading-screen";
+import { Switch } from "@/app/component/control/switch";
+import { Tag } from "@/app/component/indicator/tag";
+import { Badge } from "@/app/component/indicator/badge";
 import styles from "./page.module.css";
 
 /** 로그인 없는 발표 리모컨. 처음 연 기기 한 대만 LIVE 슬라이드를 한 장씩 넘긴다. */
@@ -42,7 +45,7 @@ export default function LectureRemote() {
   };
   return <main className={styles.root}>
     <header className={styles.header}>
-      <span className={styles.badge} data-live={live}><i aria-hidden="true" />{t(live ? "session.liveLabel" : "session.notStartedLabel")}</span>
+      <Tag tone={live ? "danger" : "neutral"} dot>{t(live ? "session.liveLabel" : "session.notStartedLabel")}</Tag>
       <h1 title={lecture.title}>{lecture.title}</h1>
     </header>
     <p className={styles.page} aria-live="polite"><b>{slideCount ? currentSlide + 1 : 0}</b> / {slideCount}</p>
@@ -53,12 +56,12 @@ export default function LectureRemote() {
       <button type="button" className={`${styles.step} ${styles.nextStep}`} disabled={disabled || currentSlide >= slideCount - 1} onClick={next}>{t("remote.next")}<ChevronRight aria-hidden="true" /></button>
     </div>
     <button type="button" className={styles.questionsButton} disabled={!live} onClick={() => setQuestionsOpen(true)} aria-haspopup="dialog" aria-expanded={questionsOpen} aria-controls="remote-questions">
-      <MessageCircleQuestion aria-hidden="true" /><span>{t("session.questionList")}</span><b>{lecture.questionCount}</b>
+      <MessageCircleQuestion aria-hidden="true" /><span>{t("session.questionList")}</span><Badge className={styles.questionCount} tone="blue" size="medium" count={lecture.questionCount} />
     </button>
     <section className={styles.settings} aria-label={t("remote.displaySettings")}>
       <div className={styles.groupHead}>
         <button type="button" className={styles.fold} aria-expanded={!folded.questions} aria-controls="remote-questions-settings" onClick={() => setFolded({ ...folded, questions: !folded.questions })}><ChevronDown aria-hidden="true" />{t("session.questionDisplay")}</button>
-        <button type="button" className={styles.switch} role="switch" aria-label={t("session.questionDisplay")} aria-checked={lecture.showQuestionPins} disabled={disabled} onClick={() => changeSettings({ show_question_pins: !lecture.showQuestionPins })}><i className={styles.switchTrack} aria-hidden="true" /></button>
+        <Switch className={styles.switch} aria-label={t("session.questionDisplay")} checked={lecture.showQuestionPins} disabled={disabled} onChange={(checked) => changeSettings({ show_question_pins: checked })} />
       </div>
       <div id="remote-questions-settings" className={styles.groupBody} hidden={folded.questions}>
         <div className={styles.modes} role="group" aria-label={t("session.questionDisplay")}>
@@ -68,7 +71,7 @@ export default function LectureRemote() {
       <hr />
       <div className={styles.groupHead}>
         <button type="button" className={styles.fold} aria-expanded={!folded.qr} aria-controls="remote-qr-settings" onClick={() => setFolded({ ...folded, qr: !folded.qr })}><ChevronDown aria-hidden="true" />{t("session.qrCode")}</button>
-        <button type="button" className={styles.switch} role="switch" aria-label={t("session.qrCode")} aria-checked={lecture.showPresentationQr} disabled={disabled} onClick={() => changeSettings({ show_presentation_qr: !lecture.showPresentationQr })}><i className={styles.switchTrack} aria-hidden="true" /></button>
+        <Switch className={styles.switch} aria-label={t("session.qrCode")} checked={lecture.showPresentationQr} disabled={disabled} onChange={(checked) => changeSettings({ show_presentation_qr: checked })} />
       </div>
       <div id="remote-qr-settings" className={styles.groupBody} hidden={folded.qr}>
         <h2>{t("session.qrLayout")}</h2>
@@ -84,7 +87,7 @@ export default function LectureRemote() {
           {QR_SIZES.map(({ size, label }) => <button key={size} type="button" aria-pressed={options.qrSize === size} disabled={disabled || !lecture.showPresentationQr} onClick={() => changeOptions({ qrSize: size })}><b>{label}</b><small>{size}px</small></button>)}
         </div>
         <hr />
-        <button type="button" className={styles.toggle} role="switch" aria-checked={options.qrEditable} disabled={disabled || !lecture.showPresentationQr} onClick={() => changeOptions({ qrEditable: !options.qrEditable })}><span>{t("session.qrEditable")}</span><i className={styles.switchTrack} aria-hidden="true" /></button>
+        <Switch className={styles.toggle} checked={options.qrEditable} disabled={disabled || !lecture.showPresentationQr} onChange={(qrEditable) => changeOptions({ qrEditable })}><span>{t("session.qrEditable")}</span></Switch>
         <p className={styles.editHint}>{t("session.qrEditHint")}</p>
       </div>
     </section>

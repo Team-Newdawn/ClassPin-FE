@@ -1,0 +1,15 @@
+.icon, .swatch { flex: none; display: inline-grid; place-items: center; }
+
+.icon[data-size="36"] {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--control-subtle);
+}
+.icon[data-size="36"][data-color="blue"] { background: color-mix(in srgb, var(--folder-2) 12%, transparent); }
+.icon[data-size="36"][data-color="indigo"] { background: color-mix(in srgb, var(--folder-3) 11%, transparent); }
+.icon[data-size="36"][data-color="purple"] { background: color-mix(in srgb, var(--folder-4) 13%, transparent); }
+
+.swatch { width: 20px; height: 20px; border-radius: 50%; background: var(--folder); }
+.swatch[data-size="28"] { width: 28px; height: 28px; }
+.swatch[data-size="28"] img { width: 22.4px; height: 22.4px; }

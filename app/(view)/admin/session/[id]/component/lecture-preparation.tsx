@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/app/component/control/button";
 import Link from "next/link";
 import Image from "next/image";
 import { useRef, useState } from "react";
@@ -12,6 +13,8 @@ import { FileSwitcher } from "./file-switcher";
 import { PinClusterPopover } from "./pin-cluster-popover";
 import { usePinCluster } from "./pin-cluster-controller";
 import { LectureType } from "./lecture-type";
+import { Switch } from "@/app/component/control/switch";
+import { TextArea } from "@/app/component/control/text-area";
 import styles from "./lecture-preparation.module.css";
 
 // 질문 PIN 공개를 켰을 때 "이런 식으로 PIN이 찍힌다"를 보여 주는 예시. 저장되지 않는다. 가까운 PIN은 묶음으로 보인다.
@@ -31,10 +34,6 @@ const SAMPLE_SUMMARY = {
 
 function Icon({ name, size = 16 }: { name: string; size?: number }) {
   return <Image src={`/assets/design/prepare/${name}.svg`} width={size} height={size} alt="" />;
-}
-
-function Toggle({ checked, label, disabled, onClick }: { checked: boolean; label: string; disabled?: boolean; onClick?: () => void }) {
-  return <button type="button" className={styles.toggle} role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={onClick} />;
 }
 
 export function LecturePreparation({ controller: c }: { controller: ReturnType<typeof useSessionAdminController> }) {
@@ -61,8 +60,8 @@ export function LecturePreparation({ controller: c }: { controller: ReturnType<t
       </div>
       <div className={styles.headerEnd}>
         <span className={styles.saveStatus} role="status"><Icon name="cloud" />{noteStatus}</span>
-        <button type="button" className={styles.previewButton} onClick={event => openPreview(event.currentTarget)}>{copy("청중 화면 미리보기", "Audience preview")}</button>
-        <button type="button" className={styles.startButton} disabled={c.lectureSaving} onClick={c.startPreparedLecture}><Icon name="play" size={20} />{c.lectureSaving ? t("folders.startingLive") : t("folders.startLive")}</button>
+        <Button variant="gray" onClick={event => openPreview(event.currentTarget)}>{copy("청중 화면 미리보기", "Audience preview")}</Button>
+        <Button disabled={c.lectureSaving} onClick={c.startPreparedLecture}><Icon name="play" size={20} />{c.lectureSaving ? t("folders.startingLive") : t("folders.startLive")}</Button>
       </div>
     </header>
     {c.actionError && <p className={styles.error} role="alert">{c.actionError} {t("common.tryAgain")} <button type="button" onClick={c.saveNoteOnBlur}>{copy("노트 저장 재시도", "Retry saving notes")}</button></p>}
@@ -76,12 +75,12 @@ export function LecturePreparation({ controller: c }: { controller: ReturnType<t
         </SlideCanvas>{qr}</div>
         <section className={styles.notes} aria-labelledby="prepare-notes-title">
           <div className={styles.notesHeading}><Icon name="note" size={24} /><b id="prepare-notes-title">{copy("발표자 노트", "Speaker notes")}</b><small>{t("session.speakerNotesPrivate")}</small><span>{c.noteDraft.length.toLocaleString()} / 10,000</span></div>
-          <textarea aria-labelledby="prepare-notes-title" value={c.noteDraft} maxLength={10000} placeholder={t("session.speakerNotesHint")} onChange={event => c.changeNoteDraft(event.target.value)} onBlur={c.saveNoteOnBlur} />
+          <TextArea controlSize="bare" aria-labelledby="prepare-notes-title" value={c.noteDraft} maxLength={10000} placeholder={t("session.speakerNotesHint")} onChange={event => c.changeNoteDraft(event.target.value)} onBlur={c.saveNoteOnBlur} />
         </section>
       </main>
       <LectureSettings controller={c} />
     </div>
-    {previewOpen && <dialog aria-labelledby="prepare-dialog-title" className={styles.dialog} ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => { setPreviewOpen(false); requestAnimationFrame(() => dialogTrigger.current?.focus()); }} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}><header><h2 id="prepare-dialog-title">{copy("슬라이드쇼 미리보기", "Slideshow preview")}</h2><button type="button" autoFocus onClick={event => event.currentTarget.closest("dialog")?.close()}>{t("common.close")}</button></header>
+    {previewOpen && <dialog aria-labelledby="prepare-dialog-title" className={styles.dialog} ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => { setPreviewOpen(false); requestAnimationFrame(() => dialogTrigger.current?.focus()); }} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}><header><h2 id="prepare-dialog-title">{copy("슬라이드쇼 미리보기", "Slideshow preview")}</h2><Button variant="white" size="pc-s" autoFocus onClick={event => event.currentTarget.closest("dialog")?.close()}>{t("common.close")}</Button></header>
       <div className={`${styles.canvas} class-presentation-canvas`}><SlideCanvas slide={slide} questions={previewPins} showQuestionLabels={session.showQuestionLabels} onSelectCluster={() => undefined} />{qr}</div><p>{copy("현재 슬라이드의 슬라이드쇼 표시 미리보기입니다. PIN은 예시입니다.", "Preview of the current slide in the slideshow. PINs are examples.")}</p></dialog>}
   </div>;
 }
@@ -100,13 +99,13 @@ export function LectureSettings({ controller: c }: { controller: ReturnType<type
             {(["off", "pins", "questions"] as const).map(mode => { const pressed = mode === "questions" ? withQuestions : options.questionMode === mode; return <button key={mode} type="button" aria-pressed={pressed} disabled={c.lectureSaving} onClick={() => !pressed && c.changeQuestionDisplayMode(mode)}>{mode === "off" ? t("session.displayOff") : mode === "pins" ? t("session.pinsOnly") : copy("핀+질문", "Pins + questions")}</button>; })}
           </div>
           <div className={styles.sectionHeading}>
-            <div className={styles.toggleLine}><span>{copy("버블 애니메이션 효과", "Bubble animation")}</span><Toggle checked={options.questionMode === "bubbles"} disabled={c.lectureSaving || !withQuestions} label={copy("버블 애니메이션 효과", "Bubble animation")} onClick={() => c.changeQuestionDisplayMode(options.questionMode === "bubbles" ? "questions" : "bubbles")} /></div>
+            <div className={styles.toggleLine}><span>{copy("버블 애니메이션 효과", "Bubble animation")}</span><Switch checked={options.questionMode === "bubbles"} disabled={c.lectureSaving || !withQuestions} aria-label={copy("버블 애니메이션 효과", "Bubble animation")} onChange={(enabled) => c.changeQuestionDisplayMode(enabled ? "bubbles" : "questions")} /></div>
             <p>{copy("버블 애니메이션 효과는 이러한 효과에요. 핀+질문 모드일 때 적용할 수 있어요.", "The bubble animation applies only in Pins + questions mode.")}</p>
           </div>
         </section>
         <section>
           <div className={styles.sectionHeading}>
-            <div className={styles.toggleLine}><h2>{t("session.qrLayout")}<span className={styles.required} aria-hidden="true">*</span></h2><span>{copy("QR 표출", "Show QR")}<Toggle checked={session.showPresentationQr} disabled={c.lectureSaving} label={copy("QR 표출", "Show QR")} onClick={() => c.changePresentationQrPlacement(session.showPresentationQr ? "hidden" : options.qrPosition)} /></span></div>
+            <div className={styles.toggleLine}><h2>{t("session.qrLayout")}<span className={styles.required} aria-hidden="true">*</span></h2><span>{copy("QR 표출", "Show QR")}<Switch checked={session.showPresentationQr} disabled={c.lectureSaving} aria-label={copy("QR 표출", "Show QR")} onChange={(enabled) => c.changePresentationQrPlacement(enabled ? options.qrPosition : "hidden")} /></span></div>
             <p>{copy("청중 화면 모서리에 참여 QR을 띄워요. 위치와 크기는 강의 중에도 바꿀 수 있어요.", "Show the join QR in a corner of the audience screen. You can change its position and size during the lecture.")}</p>
           </div>
           <div className={styles.cornerPicker} role="group" aria-label={t("session.qrPosition")}>{QR_POSITIONS.map(position => { const pressed = options.qrPosition === position && session.showPresentationQr; return <button key={position} type="button" aria-label={positionLabel(position)} aria-pressed={pressed} disabled={c.lectureSaving} onClick={() => c.changePresentationQrPlacement(position)}>{pressed && <Icon name="qr" size={38} />}</button>; })}</div>
@@ -114,11 +113,11 @@ export function LectureSettings({ controller: c }: { controller: ReturnType<type
         </section>
         <section>
           <h2>{copy("청중 반응", "Audience reactions")}<span className={styles.required} aria-hidden="true">*</span></h2>
-          <div className={styles.settingRow}><span><b>{copy("공감 허용", "Allow empathy")}</b><small>{copy("질문에 좋아요를 눌러 반응할 수 있어요.", "Audience members can like questions.")}</small></span><Toggle checked={session.allowQuestionReactions} disabled={c.lectureSaving} label={copy("공감 허용", "Allow empathy")} onClick={() => c.toggleReactionAllowed("allowQuestionReactions")} /></div>
-          <div className={styles.settingRow}><span><b>{copy("이모지 반응", "Emoji reactions")}</b><small>{copy("강의 도중 이모지 버튼을 누를 수 있도록 해 청중의 빠른 반응을 파악할 수 있어요.", "Audience members can tap emoji buttons so you can read quick reactions.")}</small></span><Toggle checked={session.allowEmojiReactions} disabled={c.lectureSaving} label={copy("이모지 반응", "Emoji reactions")} onClick={() => c.toggleReactionAllowed("allowEmojiReactions")} /></div>
-          <div className={styles.settingRow}><span><b>{copy("질문 핀 공개", "Show question PINs")}</b><small>{copy("청중끼리 서로의 질문 위치를 볼 수 있어요", "Audience members can see where others pinned questions.")}</small></span><Toggle checked={session.showQuestionPins} label={t("session.pinLive")} onClick={c.toggleQuestionPins} /></div>
+          <div className={styles.settingRow}><span><b>{copy("공감 허용", "Allow empathy")}</b><small>{copy("질문에 좋아요를 눌러 반응할 수 있어요.", "Audience members can like questions.")}</small></span><Switch checked={session.allowQuestionReactions} disabled={c.lectureSaving} aria-label={copy("공감 허용", "Allow empathy")} onChange={() => c.toggleReactionAllowed("allowQuestionReactions")} /></div>
+          <div className={styles.settingRow}><span><b>{copy("이모지 반응", "Emoji reactions")}</b><small>{copy("강의 도중 이모지 버튼을 누를 수 있도록 해 청중의 빠른 반응을 파악할 수 있어요.", "Audience members can tap emoji buttons so you can read quick reactions.")}</small></span><Switch checked={session.allowEmojiReactions} disabled={c.lectureSaving} aria-label={copy("이모지 반응", "Emoji reactions")} onChange={() => c.toggleReactionAllowed("allowEmojiReactions")} /></div>
+          <div className={styles.settingRow}><span><b>{copy("질문 핀 공개", "Show question PINs")}</b><small>{copy("청중끼리 서로의 질문 위치를 볼 수 있어요", "Audience members can see where others pinned questions.")}</small></span><Switch checked={session.showQuestionPins} aria-label={t("session.pinLive")} onChange={c.toggleQuestionPins} /></div>
         </section>
-        {!c.prepare && <section><div className={styles.settingRow}><b>{t("session.presentationAutoplay")}</b><Toggle checked={session.presentationAutoplay} disabled={c.lectureSaving} label={t("session.presentationAutoplay")} onClick={c.togglePresentationAutoplay} /></div></section>}
+        {!c.prepare && <section><div className={styles.settingRow}><b>{t("session.presentationAutoplay")}</b><Switch checked={session.presentationAutoplay} disabled={c.lectureSaving} aria-label={t("session.presentationAutoplay")} onChange={c.togglePresentationAutoplay} /></div></section>}
         <LectureType key={c.folder?.id ?? "unfiled"} folder={c.folder} />
       </aside>;
 }

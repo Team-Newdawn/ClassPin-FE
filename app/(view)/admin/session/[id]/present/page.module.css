@@ -59,14 +59,6 @@
   background: linear-gradient(rgba(5, 7, 10, .8), transparent);
 }
 
-.root :global(.presentation-topbar) > :global(.status-dot) {
-  flex: 0 0 auto;
-}
-
-.root :global(.presentation-topbar) > :global(.status-dot.ended) {
-  background: var(--pin-neutral-500);
-}
-
 .root :global(.presentation-top-actions) {
   display: flex;
   gap: 8px;

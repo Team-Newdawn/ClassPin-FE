@@ -7,13 +7,9 @@
 .step small{color:var(--color-text-tertiary);font-size:13px;font-weight:500}
 .selectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .selectors label{display:grid;gap:6px;min-width:0}.selectors label>span:first-child{color:var(--color-text-secondary);font-size:12px}
-.select{position:relative;display:flex;align-items:center;gap:10px;height:43px;padding:0 14px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);color:var(--color-text-tertiary)}
-.select:focus-within{border-color:var(--color-brand);box-shadow:var(--focus)}.select svg{flex:none;width:16px;height:16px}
-.select select{min-width:0;flex:1;height:100%;border:0;outline:0;background:transparent;color:var(--color-text-primary);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .hint{margin:0 0 10px;color:var(--color-text-secondary);font-size:13px;line-height:19px}
 .prompt{display:flex;gap:12px;align-items:flex-end}
 /* Dragging the resize handle stops at one line: 22px line + 13px padding twice + 1px border twice (border-box). */
-.prompt textarea{min-width:0;min-height:50px;flex:1;padding:13px 17px;resize:vertical;border:1px solid var(--color-border-strong);border-radius:12px;font:inherit;font-size:15px;line-height:22px}
-.prompt textarea:focus{outline:0;border-color:var(--color-brand);box-shadow:var(--focus)}
-.prompt .btn{flex:none;min-width:186px;text-decoration:none}
-@media(max-width:767px){.card{padding:18px}.selectors{grid-template-columns:minmax(0,1fr)}.prompt{flex-direction:column;align-items:stretch}.prompt .btn{min-width:0}}
+.prompt textarea{flex:1}
+.prompt > button{flex:none;min-width:186px;text-decoration:none}
+@media(max-width:767px){.card{padding:18px}.selectors{grid-template-columns:minmax(0,1fr)}.prompt{flex-direction:column;align-items:stretch}.prompt > button{min-width:0}}

@@ -1,0 +1,40 @@
+:where(.switch) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--control-target);
+  min-height: var(--control-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--control-radius-md);
+  background: transparent;
+  color: var(--control-text-primary);
+}
+
+.track {
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border-radius: var(--control-radius-full);
+  background: var(--control-border-strong);
+  transition: background-color var(--control-duration);
+}
+
+.track::after {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--control-surface);
+  transition: transform var(--control-duration);
+}
+
+.switch[aria-checked="true"] .track { background: var(--control-brand); }
+.switch[aria-checked="true"] .track::after { transform: translateX(16px); }
+.switch:disabled { opacity: 1; color: var(--control-text-disabled); }
+.switch:disabled .track { background: var(--control-border-strong); }
+.switch:disabled .track::after { opacity: .4; }

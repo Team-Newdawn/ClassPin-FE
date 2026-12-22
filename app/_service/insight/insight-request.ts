@@ -13,7 +13,7 @@ import { limiter } from "../../_infrastructure/server/limiter.ts";
 import { inspectInsightSource } from "./insight-source.ts";
 import { CLASS_FOLDER_NAME_MAX, classFolderPurposeLine, normalizeClassFolderPurpose, normalizeClassFolderPurposeLabel, type ClassFolderPurpose } from "../../_model/core/types.ts";
 // The folder screen's Korean purpose names (app/_model/core/i18n.ts folders.purpose*).
-const PURPOSE_NAMES: Record<ClassFolderPurpose, string> = { qa: "Q&A", feedback: "피드백", education: "교육", brainstorming: "브레인스토밍", other: "기타" };
+const PURPOSE_NAMES: Record<ClassFolderPurpose, string> = { none: "", qa: "Q&A", feedback: "피드백", education: "교육", brainstorming: "브레인스토밍", other: "기타" };
 
 export class InsightRequestError extends Error {
   status: number;

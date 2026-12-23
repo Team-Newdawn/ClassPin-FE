@@ -3,7 +3,7 @@ import { folderColorStyle, normalizeClassFolderColorIndex } from "@/app/_model/c
 import styles from "./folder-icon.module.css";
 
 // Stored indices differ from the palette's display order.
-const colors = ["mist-gray", "dark-gray", "blue", "indigo", "purple", "light-gray"];
+const colors = ["mist-gray", "dark-gray", "blue", "indigo", "purple", "light-gray", "red", "orange", "yellow", "green"];
 
 export function FolderIcon({ colorIndex, size, className = "" }: {
   colorIndex: number;

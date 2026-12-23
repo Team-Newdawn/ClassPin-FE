@@ -75,11 +75,12 @@ export interface Profile {
 }
 
 export const CLASS_FOLDER_NAME_MAX = 80;
-const CLASS_FOLDER_COLOR_COUNT = 6;
+const CLASS_FOLDER_COLOR_COUNT = 10;
 export const CLASS_FOLDER_DEFAULT_COLOR_INDEX = 2;
 export const CLASS_UNFILED_COLOR_INDEX = 0;
-// Picker order follows the design palette: Blue, Indigo, Purple, Dark Gray, Mist Gray, Light Gray (see --folder-N tokens).
-export const CLASS_FOLDER_COLOR_OPTIONS = [2, 3, 4, 1, 0, 5] as const;
+// Picker order follows the design palette: Red, Orange, Yellow, Green, Blue, Indigo, Purple, Dark Gray, Mist Gray, Light Gray
+// (see --folder-N tokens). 6-9 were added after 0-5, so stored folders keep their color.
+export const CLASS_FOLDER_COLOR_OPTIONS = [6, 7, 8, 9, 2, 3, 4, 1, 0, 5] as const;
 /** CSS variables for one folder color: fill (`--folder`) and the text/icon tone that stays readable on it. */
 export const folderColorStyle = (index: number) => ({
   "--folder": `var(--folder-${index})`,

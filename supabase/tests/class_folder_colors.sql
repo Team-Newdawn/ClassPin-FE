@@ -1,6 +1,6 @@
 begin;
 
-select plan(3);
+select plan(5);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -51,6 +51,20 @@ select ok(
       and contype = 'c'
   ),
   'folder color range is protected by a check constraint'
+);
+
+select lives_ok(
+  $$insert into public.session_folders (owner_id, name, color_index)
+    values ('11000000-0000-0000-0000-000000000001', 'Green', 9)$$,
+  'the last palette color (9) is stored'
+);
+
+select throws_ok(
+  $$insert into public.session_folders (owner_id, name, color_index)
+    values ('11000000-0000-0000-0000-000000000001', 'Past the palette', 10)$$,
+  '23514',
+  null,
+  'a color past the palette is rejected'
 );
 
 select * from finish();

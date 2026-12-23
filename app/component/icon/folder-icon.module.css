@@ -9,6 +9,10 @@
 .icon[data-size="36"][data-color="blue"] { background: color-mix(in srgb, var(--folder-2) 12%, transparent); }
 .icon[data-size="36"][data-color="indigo"] { background: color-mix(in srgb, var(--folder-3) 11%, transparent); }
 .icon[data-size="36"][data-color="purple"] { background: color-mix(in srgb, var(--folder-4) 13%, transparent); }
+.icon[data-size="36"][data-color="red"] { background: color-mix(in srgb, var(--folder-6) 10%, transparent); }
+.icon[data-size="36"][data-color="orange"] { background: color-mix(in srgb, var(--folder-7) 12%, transparent); }
+.icon[data-size="36"][data-color="yellow"] { background: color-mix(in srgb, var(--folder-8) 22%, transparent); }
+.icon[data-size="36"][data-color="green"] { background: color-mix(in srgb, var(--folder-9) 12%, transparent); }
 
 .swatch { width: 20px; height: 20px; border-radius: 50%; background: var(--folder); }
 .swatch[data-size="28"] { width: 28px; height: 28px; }

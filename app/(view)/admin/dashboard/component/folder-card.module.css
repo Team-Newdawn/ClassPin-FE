@@ -108,8 +108,8 @@
 
 .colors { margin: 2px 0; padding: 8px 0; border-block: 1px solid var(--control-border); }
 .colors > span { display: block; margin: 0 10px 6px; font-size: 12px; line-height: 18px; color: var(--control-text-secondary); }
-.colors > div { display: flex; justify-content: space-around; }
-.colors button { display: grid; flex: 1; place-items: center; min-width: 0; height: 40px; padding: 0; border: 0; background: transparent; }
+.colors > div { display: grid; grid-template-columns: repeat(5, 1fr); }
+.colors button { display: grid; place-items: center; min-width: 0; height: 40px; padding: 0; border: 0; background: transparent; }
 .colors button:hover { background: var(--control-brand-soft); }
 .colors button:focus-visible { outline: 2px solid var(--control-brand); outline-offset: -2px; }
 .renameInput, .renameError { position: relative; z-index: 2; }

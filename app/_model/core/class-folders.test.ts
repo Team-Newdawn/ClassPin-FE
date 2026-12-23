@@ -23,10 +23,12 @@ test("강의 폴더 이름을 trim하고 1~80자로 제한한다", () => {
 });
 
 test("저장된 폴더 색상을 유지하고 기존 무색 데이터만 순서로 보정한다", () => {
-  assert.deepEqual(CLASS_FOLDER_COLOR_OPTIONS, [2, 3, 4, 1, 0, 5]);
-  assert.deepEqual(Array.from({ length: 8 }, (_, index) => classFolderColorIndexForOrder(index)), [0, 1, 2, 3, 4, 5, 0, 1]);
+  assert.deepEqual(CLASS_FOLDER_COLOR_OPTIONS, [6, 7, 8, 9, 2, 3, 4, 1, 0, 5]);
+  assert.deepEqual(Array.from({ length: 12 }, (_, index) => classFolderColorIndexForOrder(index)), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1]);
   assert.equal(normalizeClassFolderColorIndex(4, 0), 4);
-  assert.equal(normalizeClassFolderColorIndex(undefined, 7), 1);
+  assert.equal(normalizeClassFolderColorIndex(9, 0), 9);
+  assert.equal(normalizeClassFolderColorIndex(10, 0), 0);
+  assert.equal(normalizeClassFolderColorIndex(undefined, 11), 1);
   assert.equal(normalizeClassFolderColorIndex(undefined), CLASS_FOLDER_DEFAULT_COLOR_INDEX);
 });
 
